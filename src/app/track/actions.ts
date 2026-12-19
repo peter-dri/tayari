@@ -1,0 +1,22 @@
+"use server";
+
+import { publicClient } from "@/lib/supabase/server";
+
+export type TrackState =
+  | { error?: string; result?: { ref: string; service: string; status: string; created_at: string } }
+  | undefined;
+
+export async function trackRequest(_prev: TrackState, fd: FormData): Promise<TrackState> {
+  const ref = String(fd.get("ref") ?? "").trim();
+  const phone = String(fd.get("phone") ?? "").trim();
+  if (!ref || phone.replace(/\D/g, "").length < 9) return { error: "Enter your reference and phone number." };
+
+  const { data, error } = await publicClient().rpc("track_request", { p_ref: ref, p_phone: phone });
+  if (error) {
+    console.error("track_request failed", error);
+    return { error: "Something went wrong. Please try again." };
+  }
+  const row = Array.isArray(data) ? data[0] : null;
+  if (!row) return { error: "We couldn't find a request with that reference and phone number." };
+  return { result: row };
+}
