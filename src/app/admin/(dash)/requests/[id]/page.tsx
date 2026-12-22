@@ -11,17 +11,6 @@ import { CopyButton } from "./copy-button";
 import { UpdateForm, NoteForm } from "./forms";
 
 export default function RequestDetailPage({ params }: PageProps<"/admin/requests/[id]">) {
-  const quickNext: { status: string; label: string } | null =
-    r.status === "new"
-      ? { status: "contacted", label: "Mark contacted" }
-      : r.status === "paid"
-        ? { status: "in_progress", label: "Start work (In progress)" }
-        : r.status === "in_progress"
-          ? { status: "completed", label: "Mark completed" }
-          : r.status === "completed"
-            ? { status: "closed", label: "Close request" }
-            : null;
-
   return (
     <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
       <Detail params={params} />
