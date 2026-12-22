@@ -30,7 +30,8 @@ export async function submitRequest(_prev: FormState, fd: FormData): Promise<For
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Please enter a valid email or leave it blank.");
   if (details.length < 5) return fail("Please tell us a bit more about what you need.");
   if (details.length > 4000) return fail("Please keep the details under 4000 characters.");
-  if (service === "passport" && fd.get("passport_ack") !== "on")
+  const passportAck = fd.get("passport_ack") === "on";
+  if (service === "passport" && !passportAck)
     return fail("Please confirm you have already applied for your passport yourself.");
 
   const { data: ref, error } = await publicClient().rpc("submit_request", {
@@ -40,8 +41,13 @@ export async function submitRequest(_prev: FormState, fd: FormData): Promise<For
     p_email: email,
     p_location: location,
     p_details: details,
+    p_passport_ack: passportAck,
   });
 
+  if (error?.message === "rate_limited")
+    return fail("You have already sent 3 requests today. Please message us on WhatsApp and we will help you there.");
+  if (error?.message === "passport_ack_required")
+    return fail("Please confirm you have already applied for your passport yourself.");
   if (error || !ref) {
     console.error("submit_request failed", error);
     return fail("Something went wrong saving your request. Please try again.");
