@@ -5,6 +5,7 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.tayari.tech"),
   title: { default: "Tayari — Your process, handled.", template: "%s · Tayari" },
   description:
     "Tayari connects students, individuals and businesses with attachments, internships, partners, sponsors and clients. Less hassle. Better connections. Real opportunities.",
