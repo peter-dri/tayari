@@ -6,6 +6,7 @@ import { REJECTION_REASONS, STATUSES } from "@/lib/services";
 
 type Props = {
   id: string;
+  refCode: string;
   status: string;
   agreedAmount: number | null;
   depositAmount: number | null;
@@ -77,14 +78,18 @@ export function UpdateForm(p: Props) {
         )}
         {showMpesa && (
           <div>
-            <label htmlFor="mpesa_code" className="label">M-Pesa code</label>
+            <label htmlFor="mpesa_code" className="label">
+              Payment ref / M-Pesa code{" "}
+              {status === "paid" && (
+                <span className="font-normal text-slate-400">(defaults to Ref {p.refCode})</span>
+              )}
+            </label>
             <input
               id="mpesa_code"
               name="mpesa_code"
-              required={status === "paid"}
               defaultValue={p.mpesaCode ?? ""}
               className="input font-mono uppercase"
-              placeholder="e.g. SLK4XXXXXX"
+              placeholder={`e.g. ${p.refCode} or SLK4XXXXXX`}
             />
             {p.paidAt && <p className="mt-1 text-xs text-slate-500">Paid {new Date(p.paidAt).toLocaleString("en-KE")}</p>}
           </div>

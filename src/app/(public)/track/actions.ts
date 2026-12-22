@@ -1,6 +1,7 @@
 "use server";
 
 import { publicClient } from "@/lib/supabase/server";
+import { syncQueuedPaymentByRef } from "@/lib/payhero";
 import { getServiceBySlug } from "@/lib/services-db";
 
 export type TrackState =
@@ -28,8 +29,19 @@ export async function trackRequest(_prev: TrackState, fd: FormData): Promise<Tra
     console.error("track_request failed", error);
     return { error: "Something went wrong. Please try again." };
   }
-  const row = Array.isArray(data) ? data[0] : null;
+  let row = Array.isArray(data) ? data[0] : null;
   if (!row) return { error: "We couldn't find a request with that reference and phone number." };
+
+  if (row.status === "agreed") {
+    const synced = await syncQueuedPaymentByRef(row.ref);
+    if (synced) {
+      const refreshed = await publicClient().rpc("track_request", { p_ref: ref, p_phone: phone });
+      if (Array.isArray(refreshed.data) && refreshed.data[0]) {
+        row = refreshed.data[0];
+      }
+    }
+  }
+
   const svc = await getServiceBySlug(row.service);
   return { result: { ...row, service_name: svc?.name ?? row.service } };
 }

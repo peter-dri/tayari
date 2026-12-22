@@ -5,6 +5,7 @@ import { requireStaff } from "@/lib/auth";
 import { rejectionReasonInfo, statusInfo } from "@/lib/services";
 import { toInternational, whatsappLink } from "@/lib/contact";
 import { StatusBadge } from "../../status-badge";
+import { verifyPayheroPayment } from "../../../actions";
 import { UpdateForm, NoteForm } from "./forms";
 
 export default function RequestDetailPage({ params }: PageProps<"/admin/requests/[id]">) {
@@ -61,16 +62,18 @@ function getStatusUpdate(opts: {
           trackLine,
         ].join("\n\n"),
       };
-    case "paid":
+    case "paid": {
+      const codeNote = mpesaCode && mpesaCode.toUpperCase() !== ref.toUpperCase() ? ` (Code: ${mpesaCode})` : "";
       return {
         label: "Send payment confirmation",
         message: [
           `Hello ${firstName},`,
-          `We have received your M-Pesa payment${mpesaCode ? ` (Code: ${mpesaCode})` : ""} for your ${servicePart}request (Ref: ${ref}).`,
+          `We have received your M-Pesa payment${codeNote} for your ${servicePart}request (Ref: ${ref}).`,
           `Thank you — we are now moving ahead with your process.`,
           trackLine,
         ].join("\n\n"),
       };
+    }
     case "in_progress":
       return {
         label: "Send progress update",
@@ -210,7 +213,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
             <div><dt className="text-xs font-medium text-slate-500">Deposit</dt><dd className="mt-0.5 font-medium text-slate-900">KES {Number(r.deposit_amount).toLocaleString("en-KE")}</dd></div>
           )}
           {r.mpesa_code && (
-            <div><dt className="text-xs font-medium text-slate-500">M-Pesa code</dt><dd className="mt-0.5 font-mono font-semibold uppercase text-slate-900">{r.mpesa_code}</dd></div>
+            <div><dt className="text-xs font-medium text-slate-500">Payment ref</dt><dd className="mt-0.5 font-mono font-semibold uppercase text-slate-900">{r.mpesa_code}</dd></div>
           )}
         </dl>
 
@@ -245,6 +248,13 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
               Send deposit link
             </a>
           )}
+          {r.status === "agreed" && (
+            <form action={verifyPayheroPayment.bind(null, r.ref)}>
+              <button type="submit" className="btn-outline w-full sm:w-auto">
+                Check PayHero payment
+              </button>
+            </form>
+          )}
           {payMsg && (
             <a href={whatsappLink(clientWa, payMsg)} target="_blank" rel="noreferrer" className="btn-outline">
               Send payment details
@@ -275,6 +285,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       <UpdateForm
         key={`${r.status}-${r.agreed_amount}-${r.deposit_amount}-${r.mpesa_code}-${r.assigned_to}-${r.rejection_reason}-${r.rejection_note}`}
         id={r.id}
+        refCode={r.ref}
         status={r.status}
         agreedAmount={r.agreed_amount}
         depositAmount={r.deposit_amount}

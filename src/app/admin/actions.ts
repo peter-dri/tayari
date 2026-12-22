@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { staffClient } from "@/lib/supabase/server";
+import { syncQueuedPaymentByRef } from "@/lib/payhero";
 import { REJECTION_REASONS, SERVICE_ICONS, STATUSES, rejectionReasonInfo, statusInfo } from "@/lib/services";
 
 export type AdminState = { error?: string; ok?: string } | undefined;
@@ -33,7 +34,7 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
 
   const { data: before } = await supabase
     .from("requests")
-    .select("status, paid_at, agreed_amount, deposit_amount, mpesa_code, rejection_reason, rejection_note")
+    .select("ref, status, paid_at, agreed_amount, deposit_amount, mpesa_code, rejection_reason, rejection_note")
     .eq("id", id)
     .single();
   if (!before) return { error: "Request not found." };
@@ -64,8 +65,10 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
 
   if (status === "agreed" && agreedAmount === null)
     return { error: "Enter the agreed amount before marking as agreed." };
-  if (status === "paid" && !mpesaCode)
-    return { error: "Enter the M-Pesa code before marking as paid." };
+  if (status === "paid" && !mpesaCode) {
+    // Allow confirming payment by the request's own reference number.
+    mpesaCode = before.ref;
+  }
 
   let rejectionReason: string | null = null;
   let rejectionNote: string | null = null;
@@ -127,6 +130,12 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
 
   refresh();
   return { ok: "Saved." };
+}
+
+export async function verifyPayheroPayment(ref: string): Promise<void> {
+  await requireStaff();
+  await syncQueuedPaymentByRef(ref);
+  refresh();
 }
 
 export async function addNote(id: string, _prev: AdminState, fd: FormData): Promise<AdminState> {

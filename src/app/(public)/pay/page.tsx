@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { adminClient } from "@/lib/supabase/server";
+import { syncQueuedPaymentByRef } from "@/lib/payhero";
 import { getServiceBySlug } from "@/lib/services-db";
 import { PayForm } from "./pay-form";
 
@@ -42,7 +43,7 @@ async function PayContent({ searchParams }: { searchParams: PageProps<"/pay">["s
   }
 
   const supabase = adminClient();
-  const { data: r } = await supabase
+  let { data: r } = await supabase
     .from("requests")
     .select("ref, service, status, agreed_amount, deposit_amount, mpesa_code")
     .eq("ref", ref)
@@ -58,6 +59,18 @@ async function PayContent({ searchParams }: { searchParams: PageProps<"/pay">["s
         <Link href="/track" className="btn-primary">Go to tracking</Link>
       </div>
     );
+  }
+
+  if (r.status === "agreed") {
+    const synced = await syncQueuedPaymentByRef(r.ref);
+    if (synced) {
+      const refreshed = await supabase
+        .from("requests")
+        .select("ref, service, status, agreed_amount, deposit_amount, mpesa_code")
+        .eq("ref", ref)
+        .maybeSingle();
+      if (refreshed.data) r = refreshed.data;
+    }
   }
 
   const svc = await getServiceBySlug(r.service);

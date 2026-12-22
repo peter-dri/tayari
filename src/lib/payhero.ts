@@ -164,3 +164,47 @@ export async function markAttemptFailed(attemptId: string, reason?: string): Pro
     .eq("id", attemptId)
     .eq("status", "queued");
 }
+
+/** Look up the latest queued PayHero attempt for a request ref and sync it with PayHero. */
+export async function syncQueuedPaymentByRef(ref: string): Promise<boolean> {
+  const cleanRef = ref.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  if (!cleanRef) return false;
+
+  try {
+    const supabase = adminClient();
+    const { data: reqRow } = await supabase
+      .from("requests")
+      .select("id, status")
+      .eq("ref", cleanRef)
+      .maybeSingle();
+
+    if (!reqRow || reqRow.status !== "agreed") return false;
+
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: attempt } = await supabase
+      .from("payment_attempts")
+      .select("id, payhero_reference")
+      .eq("request_id", reqRow.id)
+      .eq("status", "queued")
+      .not("payhero_reference", "is", null)
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!attempt?.payhero_reference) return false;
+
+    const live = await getTransactionStatus(attempt.payhero_reference);
+    if (live.status === "SUCCESS") {
+      await markAttemptPaid(attempt.id, live.providerReference || cleanRef);
+      return true;
+    }
+    if (live.status === "FAILED") {
+      await markAttemptFailed(attempt.id, "Cancelled or failed on M-Pesa");
+    }
+    return false;
+  } catch (err) {
+    console.error("syncQueuedPaymentByRef failed", err);
+    return false;
+  }
+}
