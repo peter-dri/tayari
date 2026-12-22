@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { SERVICES } from "@/lib/services";
 import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
@@ -13,21 +12,8 @@ const STEPS = [
 export default function Home() {
   return (
     <>
-      <div className="w-full border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-4 sm:py-6">
-          <Image
-            src="/letterhead.jpeg"
-            alt="Tayari — Your process, handled."
-            width={1600}
-            height={633}
-            priority
-            className="mx-auto h-auto w-full max-w-3xl"
-          />
-        </div>
-      </div>
-
       <section className="bg-gradient-to-b from-brand-50 to-transparent">
-        <div className="mx-auto max-w-5xl px-4 pb-12 pt-10 sm:pt-14">
+        <div className="mx-auto max-w-5xl px-4 pb-12 pt-14 sm:pt-20">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Tayari</p>
           <h1 className="mt-2 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
             Your process, handled.
