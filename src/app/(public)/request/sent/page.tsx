@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getServiceBySlug } from "@/lib/services-db";
 import { CONTACT_EMAIL, WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
-import { SaveRef } from "./save-ref";
+import { CopyRefButton, SaveRef } from "./save-ref";
 
 export const metadata: Metadata = { title: "Request received" };
 
@@ -31,9 +31,12 @@ async function Sent({ searchParams }: { searchParams: PageProps<"/request/sent">
       </div>
       <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">Request received</h1>
       <p className="mt-2 text-sm text-slate-500">Reference number</p>
-      <p className="mx-auto mt-1.5 inline-block rounded-xl bg-brand-50 px-5 py-2.5 font-mono text-3xl font-bold tracking-widest text-brand-700 ring-1 ring-brand-100">
-        {ref}
-      </p>
+      <div className="mt-1.5 flex flex-col items-center gap-2">
+        <p className="inline-block rounded-xl bg-brand-50 px-5 py-2.5 font-mono text-3xl font-bold tracking-widest text-brand-700 ring-1 ring-brand-100">
+          {ref}
+        </p>
+        {ref && <CopyRefButton value={ref} />}
+      </div>
       <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-slate-600">
         Message us on WhatsApp with your reference so we can get started.
       </p>

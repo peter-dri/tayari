@@ -6,10 +6,22 @@ import { getPaymentSummary } from "@/lib/payhero";
 import { rejectionReasonInfo, statusInfo } from "@/lib/services";
 import { toInternational, whatsappLink } from "@/lib/contact";
 import { StatusBadge } from "../../status-badge";
-import { verifyPayheroPayment } from "../../../actions";
+import { advanceStatus, verifyPayheroPayment } from "../../../actions";
+import { CopyButton } from "./copy-button";
 import { UpdateForm, NoteForm } from "./forms";
 
 export default function RequestDetailPage({ params }: PageProps<"/admin/requests/[id]">) {
+  const quickNext: { status: string; label: string } | null =
+    r.status === "new"
+      ? { status: "contacted", label: "Mark contacted" }
+      : r.status === "paid"
+        ? { status: "in_progress", label: "Start work (In progress)" }
+        : r.status === "in_progress"
+          ? { status: "completed", label: "Mark completed" }
+          : r.status === "completed"
+            ? { status: "closed", label: "Close request" }
+            : null;
+
   return (
     <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
       <Detail params={params} />
@@ -115,7 +127,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase, user } = await requireStaff();
 
-  const [{ data: r }, { data: notes }, { data: staff }, { data: svcRows }] = await Promise.all([
+  const [{ data: r }, { data: notes }, { data: staff }, { data: svcRows }, { data: attempts }] = await Promise.all([
     supabase.from("requests").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("request_notes")
@@ -124,6 +136,12 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       .order("created_at", { ascending: false }),
     supabase.from("staff").select("user_id, full_name").order("full_name"),
     supabase.from("services").select("slug, name"),
+    supabase
+      .from("payment_attempts")
+      .select("id, phone, amount, status, mpesa_code, failure_reason, created_at")
+      .eq("request_id", id)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
   if (!r) notFound();
 
@@ -192,6 +210,17 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
     hasPayMsg: Boolean(depositMsg || balanceMsg || payMsg),
   });
 
+  const quickNext: { status: string; label: string } | null =
+    r.status === "new"
+      ? { status: "contacted", label: "Mark contacted" }
+      : r.status === "paid"
+        ? { status: "in_progress", label: "Start work (In progress)" }
+        : r.status === "in_progress"
+          ? { status: "completed", label: "Mark completed" }
+          : r.status === "completed"
+            ? { status: "closed", label: "Close request" }
+            : null;
+
   return (
     <div className="space-y-4">
       <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline">
@@ -213,7 +242,13 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
         </div>
 
         <dl className="mt-5 grid grid-cols-1 gap-3 rounded-xl bg-slate-50/80 p-3.5 text-sm sm:grid-cols-2">
-          <div><dt className="text-xs font-medium text-slate-500">Phone</dt><dd className="mt-0.5"><a href={`tel:${r.phone}`} className="font-medium text-brand-600 hover:underline">{r.phone}</a></dd></div>
+          <div>
+            <dt className="text-xs font-medium text-slate-500">Phone</dt>
+            <dd className="mt-0.5 flex items-center gap-2">
+              <a href={`tel:${r.phone}`} className="font-medium text-brand-600 hover:underline">{r.phone}</a>
+              <CopyButton value={r.phone} />
+            </dd>
+          </div>
           <div><dt className="text-xs font-medium text-slate-500">Email</dt><dd className="mt-0.5">{r.email ? <a href={`mailto:${r.email}`} className="font-medium text-brand-600 hover:underline">{r.email}</a> : "—"}</dd></div>
           <div><dt className="text-xs font-medium text-slate-500">Location</dt><dd className="mt-0.5 text-slate-800">{r.location ?? "—"}</dd></div>
           <div><dt className="text-xs font-medium text-slate-500">Submitted</dt><dd className="mt-0.5 text-slate-800">{new Date(r.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
@@ -242,6 +277,13 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
         </div>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {quickNext && (
+            <form action={advanceStatus.bind(null, r.id, quickNext.status)}>
+              <button type="submit" className="btn-primary w-full sm:w-auto">
+                {quickNext.label} →
+              </button>
+            </form>
+          )}
           <a href={whatsappLink(clientWa, greet)} target="_blank" rel="noreferrer" className="btn-whatsapp">
             Chat on WhatsApp
           </a>
@@ -323,6 +365,43 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
         staff={staff ?? []}
         paidAt={r.paid_at}
       />
+
+      {attempts && attempts.length > 0 && (
+        <div className="card">
+          <h2 className="font-semibold text-slate-900">Payment attempts</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {attempts.map((a) => (
+              <li
+                key={a.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50/80 px-3.5 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900">
+                    KES {Number(a.amount).toLocaleString("en-KE")}{" "}
+                    <span className="font-normal text-slate-500">· {a.phone}</span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {new Date(a.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}
+                    {a.mpesa_code ? ` · ${a.mpesa_code}` : ""}
+                    {a.failure_reason ? ` · ${a.failure_reason}` : ""}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                    a.status === "success"
+                      ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
+                      : a.status === "failed"
+                        ? "bg-red-50 text-red-700 ring-red-200"
+                        : "bg-amber-50 text-amber-800 ring-amber-200"
+                  }`}
+                >
+                  {a.status === "success" ? "Success" : a.status === "failed" ? "Failed" : "Pending"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="card">
         <h2 className="font-semibold text-slate-900">Notes &amp; activity</h2>

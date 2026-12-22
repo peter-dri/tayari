@@ -18,16 +18,20 @@ const PROGRESS_STAGES = [
 export function TrackForm({ initialRef }: { initialRef: string }) {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackRequest, undefined);
   const [refCode, setRefCode] = useState(initialRef);
+  const [phone, setPhone] = useState("");
   const r = state?.result;
   const stageIdx = r ? PROGRESS_STAGES.findIndex((s) => s.value === r.status) : -1;
   const rejectionInfo = r ? rejectionReasonInfo(r.rejection_reason) : undefined;
 
   useEffect(() => {
-    if (initialRef) return;
     try {
-      const saved = localStorage.getItem("tayari_last_ref") ?? "";
-      const clean = saved.replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(0, 12);
-      if (clean) setRefCode(clean);
+      if (!initialRef) {
+        const saved = localStorage.getItem("tayari_last_ref") ?? "";
+        const clean = saved.replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(0, 12);
+        if (clean) setRefCode(clean);
+      }
+      const savedPhone = (localStorage.getItem("tayari_last_phone") ?? "").trim();
+      if (savedPhone) setPhone(savedPhone);
     } catch {
       // Ignore storage errors (e.g. private browsing restrictions).
     }
@@ -37,10 +41,11 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
     if (!r?.ref) return;
     try {
       localStorage.setItem("tayari_last_ref", r.ref);
+      if (phone.trim()) localStorage.setItem("tayari_last_phone", phone.trim());
     } catch {
       // Ignore storage errors.
     }
-  }, [r?.ref]);
+  }, [r?.ref, phone]);
 
   return (
     <>
@@ -60,7 +65,17 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
         </div>
         <div>
           <label htmlFor="phone" className="label">Phone number</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" required className="input" placeholder="07XX XXX XXX" />
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            inputMode="tel"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="input"
+            placeholder="07XX XXX XXX"
+          />
         </div>
         {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
         <button type="submit" disabled={pending} className="btn-primary w-full">
@@ -107,6 +122,29 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
                     </p>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {r.payment && (
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-xs">
+              <div>
+                <p className="text-slate-500">Agreed</p>
+                <p className="mt-0.5 font-semibold text-slate-900">
+                  KES {r.payment.agreed.toLocaleString("en-KE")}
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-500">Paid</p>
+                <p className="mt-0.5 font-semibold text-emerald-700">
+                  KES {r.payment.totalPaid.toLocaleString("en-KE")}
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-500">Balance</p>
+                <p className={`mt-0.5 font-semibold ${r.payment.balance > 0 ? "text-amber-700" : "text-emerald-700"}`}>
+                  {r.payment.balance > 0 ? `KES ${r.payment.balance.toLocaleString("en-KE")}` : "Paid in full"}
+                </p>
               </div>
             </div>
           )}

@@ -141,23 +141,30 @@ export function RequestForm({ services, initialService }: { services: Service[];
             </div>
           </div>
 
-          <div>
-            <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
-            <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
-          </div>
+          <details className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
+            <summary className="cursor-pointer text-sm font-medium text-slate-700">
+              More details <span className="font-normal text-slate-400">(optional)</span>
+            </summary>
+            <div className="mt-3 space-y-4">
+              <div>
+                <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
+                <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
+              </div>
 
-          <div>
-            <label htmlFor="notes" className="label">Anything else? <span className="font-normal text-slate-400">(optional)</span></label>
-            <textarea
-              id="notes"
-              name="notes"
-              defaultValue={v.notes}
-              maxLength={1500}
-              rows={2}
-              placeholder="Preferred organisations, duration, or other details…"
-              className="input"
-            />
-          </div>
+              <div>
+                <label htmlFor="notes" className="label">Anything else? <span className="font-normal text-slate-400">(optional)</span></label>
+                <textarea
+                  id="notes"
+                  name="notes"
+                  defaultValue={v.notes}
+                  maxLength={1500}
+                  rows={2}
+                  placeholder="Preferred organisations, duration, or other details…"
+                  className="input"
+                />
+              </div>
+            </div>
+          </details>
         </>
       )}
 
@@ -204,30 +211,37 @@ export function RequestForm({ services, initialService }: { services: Service[];
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
-              <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
-            </div>
+          <details className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
+            <summary className="cursor-pointer text-sm font-medium text-slate-700">
+              More details <span className="font-normal text-slate-400">(optional)</span>
+            </summary>
+            <div className="mt-3 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
+                  <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
+                </div>
 
-            <div>
-              <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
-              <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
-            </div>
-          </div>
+                <div>
+                  <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
+                  <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
+                </div>
+              </div>
 
-          <div>
-            <label htmlFor="notes" className="label">Anything else? <span className="font-normal text-slate-400">(optional)</span></label>
-            <textarea
-              id="notes"
-              name="notes"
-              defaultValue={v.notes}
-              maxLength={1500}
-              rows={2}
-              placeholder="Any extra context for potential sponsors…"
-              className="input"
-            />
-          </div>
+              <div>
+                <label htmlFor="notes" className="label">Anything else? <span className="font-normal text-slate-400">(optional)</span></label>
+                <textarea
+                  id="notes"
+                  name="notes"
+                  defaultValue={v.notes}
+                  maxLength={1500}
+                  rows={2}
+                  placeholder="Any extra context for potential sponsors…"
+                  className="input"
+                />
+              </div>
+            </div>
+          </details>
         </>
       )}
 

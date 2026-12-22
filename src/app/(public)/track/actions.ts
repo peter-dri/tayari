@@ -18,6 +18,7 @@ export type TrackState =
         rejection_note: string | null;
         created_at: string;
         balance_due: number | null;
+        payment: { agreed: number; totalPaid: number; balance: number } | null;
       };
     }
   | undefined;
@@ -46,14 +47,20 @@ export async function trackRequest(_prev: TrackState, fd: FormData): Promise<Tra
   }
 
   let balanceDue: number | null = null;
-  if (row.status === "paid" || row.status === "in_progress" || row.status === "completed") {
+  let payment: { agreed: number; totalPaid: number; balance: number } | null = null;
+  if (PAYABLE_STATUSES.has(row.status)) {
     const { data: payRow } = await adminClient()
       .from("requests")
       .select("id, status, agreed_amount, deposit_amount")
       .eq("ref", row.ref)
       .maybeSingle();
-    if (payRow) {
+    if (payRow && payRow.agreed_amount != null && Number(payRow.agreed_amount) > 0) {
       const summary = await getPaymentSummary(payRow);
+      payment = {
+        agreed: summary.agreed,
+        totalPaid: summary.totalPaid,
+        balance: summary.balance,
+      };
       if (summary.phase === "balance" && summary.balance > 0) {
         balanceDue = summary.balance;
       }
@@ -61,5 +68,12 @@ export async function trackRequest(_prev: TrackState, fd: FormData): Promise<Tra
   }
 
   const svc = await getServiceBySlug(row.service);
-  return { result: { ...row, service_name: svc?.name ?? row.service, balance_due: balanceDue } };
+  return {
+    result: {
+      ...row,
+      service_name: svc?.name ?? row.service,
+      balance_due: balanceDue,
+      payment,
+    },
+  };
 }

@@ -138,6 +138,37 @@ export async function verifyPayheroPayment(ref: string): Promise<void> {
   refresh();
 }
 
+const ALLOWED_QUICK_TRANSITIONS = new Set(["contacted", "in_progress", "completed", "closed"]);
+
+export async function advanceStatus(id: string, nextStatus: string): Promise<void> {
+  const { supabase, user } = await requireStaff();
+  if (!ALLOWED_QUICK_TRANSITIONS.has(nextStatus)) return;
+
+  const { data: before } = await supabase
+    .from("requests")
+    .select("status")
+    .eq("id", id)
+    .maybeSingle();
+  if (!before || before.status === nextStatus) return;
+
+  const { error } = await supabase
+    .from("requests")
+    .update({ status: nextStatus })
+    .eq("id", id);
+  if (error) {
+    console.error("advanceStatus failed", error);
+    return;
+  }
+
+  await supabase.from("request_notes").insert({
+    request_id: id,
+    author_id: user.id,
+    body: `Status: ${statusInfo(before.status).label} → ${statusInfo(nextStatus).label}`,
+  });
+
+  refresh();
+}
+
 export async function addNote(id: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
   const { supabase, user } = await requireStaff();
   const body = String(fd.get("body") ?? "").trim();

@@ -1,39 +1,40 @@
-"use client";
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { io } from "next/cache";
+import { staffClient } from "@/lib/supabase/server";
+import { LoginForm } from "./login-form";
 
-import Image from "next/image";
-import { useActionState } from "react";
-import { signIn, type AdminState } from "../actions";
-
-export default function LoginPage() {
-  const [state, action, pending] = useActionState<AdminState, FormData>(signIn, undefined);
+export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        <Image
-          src="/letterhead.png"
-          alt="Tayari — Your process, handled."
-          width={1600}
-          height={298}
-          priority
-          unoptimized
-          className="mx-auto mb-6 h-12 w-auto"
-        />
-        <form action={action} className="card space-y-4">
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Staff login</h1>
-          <div>
-            <label htmlFor="email" className="label">Email</label>
-            <input id="email" name="email" type="email" required autoComplete="email" className="input" />
-          </div>
-          <div>
-            <label htmlFor="password" className="label">Password</label>
-            <input id="password" name="password" type="password" required autoComplete="current-password" className="input" />
-          </div>
-          {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-          <button type="submit" disabled={pending} className="btn-primary w-full">
-            {pending ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-      </div>
-    </div>
+    <Suspense fallback={<LoginForm />}>
+      <LoginContent searchParams={searchParams} />
+    </Suspense>
   );
+}
+
+async function LoginContent({ searchParams }: { searchParams: PageProps<"/admin/login">["searchParams"] }) {
+  await io();
+  const params = await searchParams;
+  const errorParam = typeof params.error === "string" ? params.error : "";
+
+  if (!errorParam) {
+    const supabase = await staffClient();
+    const { data } = await supabase.auth.getClaims();
+    const userId = data?.claims?.sub;
+    if (userId) {
+      const { data: staff } = await supabase
+        .from("staff")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (staff) redirect("/admin");
+    }
+  }
+
+  const initialError =
+    errorParam === "not-staff"
+      ? "This account does not have staff access. Sign in with a staff account."
+      : undefined;
+
+  return <LoginForm initialError={initialError} />;
 }
