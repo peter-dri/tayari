@@ -18,6 +18,54 @@ export default function RequestDetailPage({ params }: PageProps<"/admin/requests
 const MPESA_TILL = process.env.MPESA_TILL_NUMBER ?? "";
 const MPESA_NAME = process.env.MPESA_ACCOUNT_NAME ?? "Tayari";
 
+function getStatusUpdate(opts: {
+  status: string;
+  firstName: string;
+  staffName: string;
+  servicePart: string;
+  ref: string;
+  agreedAmount: number | null;
+  mpesaCode: string | null;
+  hasPayMsg: boolean;
+}): { label: string; message: string } | null {
+  const { status, firstName, staffName, servicePart, ref, agreedAmount, mpesaCode, hasPayMsg } = opts;
+  switch (status) {
+    case "contacted":
+      return {
+        label: "Send contacted update",
+        message: `Hello ${firstName}, this is ${staffName} from Tayari regarding your ${servicePart}request (Ref ${ref}). We have reviewed your details and are ready to discuss the next steps with you. Let us know when you're free to chat.`,
+      };
+    case "agreed":
+      if (hasPayMsg) return null;
+      return {
+        label: "Send agreed update",
+        message: `Hello ${firstName}, thank you for confirming your ${servicePart}request (Ref ${ref}).${agreedAmount != null ? ` As agreed, the fee is KES ${Number(agreedAmount).toLocaleString("en-KE")}.` : ""} We will share the M-Pesa payment details shortly so we can get started.`,
+      };
+    case "paid":
+      return {
+        label: "Send payment confirmation",
+        message: `Hello ${firstName}, we have received your M-Pesa payment${mpesaCode ? ` (Code: ${mpesaCode})` : ""} for your ${servicePart}request (Ref ${ref}). Thank you — we are now moving ahead with your process. You can track progress anytime at https://tayari.tech/track.`,
+      };
+    case "in_progress":
+      return {
+        label: "Send progress update",
+        message: `Hello ${firstName}, quick update on your ${servicePart}request (Ref ${ref}): we are actively working on it and following up on the best options for you. We will update you as soon as there is progress, or you can check anytime at https://tayari.tech/track.`,
+      };
+    case "completed":
+      return {
+        label: "Send completion notice",
+        message: `Hello ${firstName}, great news! Your ${servicePart}request (Ref ${ref}) has been completed. Thank you for trusting Tayari — feel free to reach out anytime if you need anything else.`,
+      };
+    case "closed":
+      return {
+        label: "Send closed notice",
+        message: `Hello ${firstName}, your ${servicePart}request (Ref ${ref}) has now been closed. Thank you for reaching out to Tayari — feel free to message us anytime if you need help in the future.`,
+      };
+    default:
+      return null;
+  }
+}
+
 async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["params"] }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -36,18 +84,29 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   if (!r) notFound();
 
   const serviceName = (svcRows ?? []).find((s) => s.slug === r.service)?.name;
+  const servicePart = serviceName ? `${serviceName} ` : "";
   const firstName = r.full_name.split(" ")[0];
   const clientWa = toInternational(r.phone);
-  const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${serviceName ? `${serviceName} ` : ""}request (Ref ${r.ref}).`;
+  const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${servicePart}request (Ref ${r.ref}).`;
   const rejectionInfo = rejectionReasonInfo(r.rejection_reason);
   const rejectMsg =
     r.status === "rejected"
-      ? `Hello ${firstName}, regarding your ${serviceName ? `${serviceName} ` : ""}request (Ref ${r.ref}): ${r.rejection_note || rejectionInfo?.client || "we are unable to proceed at this time."} Feel free to reply here if you have questions.`
+      ? `Hello ${firstName}, regarding your ${servicePart}request (Ref ${r.ref}): ${r.rejection_note || rejectionInfo?.client || "we are unable to proceed at this time."} Feel free to reply here if you have questions.`
       : null;
   const payMsg =
     r.agreed_amount != null && MPESA_TILL
       ? `Hello ${firstName}, as agreed, please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods, Till Number ${MPESA_TILL} (${MPESA_NAME}). Then send us the M-Pesa confirmation message. Ref: ${r.ref}.`
       : null;
+  const statusUpdate = getStatusUpdate({
+    status: r.status,
+    firstName,
+    staffName: user.name,
+    servicePart,
+    ref: r.ref,
+    agreedAmount: r.agreed_amount,
+    mpesaCode: r.mpesa_code,
+    hasPayMsg: Boolean(payMsg),
+  });
 
   return (
     <div className="space-y-4">
@@ -83,10 +142,20 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           </p>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           <a href={whatsappLink(clientWa, greet)} target="_blank" rel="noreferrer" className="btn-whatsapp">
             Chat on WhatsApp
           </a>
+          {statusUpdate && (
+            <a
+              href={whatsappLink(clientWa, statusUpdate.message)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-outline border-brand-200 text-brand-700 hover:bg-brand-50"
+            >
+              {statusUpdate.label}
+            </a>
+          )}
           {payMsg && (
             <a href={whatsappLink(clientWa, payMsg)} target="_blank" rel="noreferrer" className="btn-outline">
               Send payment details
