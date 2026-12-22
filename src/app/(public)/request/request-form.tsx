@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { submitRequest, type FormState } from "../actions";
+import { submitRequest, type FormState } from "@/app/actions";
 import { SERVICES, getService } from "@/lib/services";
 
 export function RequestForm({ initialService }: { initialService?: string }) {
