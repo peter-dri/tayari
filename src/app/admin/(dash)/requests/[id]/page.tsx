@@ -11,16 +11,6 @@ import { CopyButton } from "./copy-button";
 import { UpdateForm, NoteForm } from "./forms";
 
 export default function RequestDetailPage({ params }: PageProps<"/admin/requests/[id]">) {
-  const nextWhatsapp: { label: string; href: string } | null = depositMsg
-    ? { label: "Send deposit link", href: whatsappLink(clientWa, depositMsg) }
-    : balanceMsg
-      ? { label: "Send balance link", href: whatsappLink(clientWa, balanceMsg) }
-      : rejectMsg
-        ? { label: "Send rejection notice", href: whatsappLink(clientWa, rejectMsg) }
-        : statusUpdate
-          ? { label: statusUpdate.label, href: whatsappLink(clientWa, statusUpdate.message) }
-          : null;
-
   return (
     <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
       <Detail params={params} />
