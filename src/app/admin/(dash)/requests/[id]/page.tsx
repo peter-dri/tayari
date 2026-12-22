@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
+import { getPaymentSummary } from "@/lib/payhero";
 import { rejectionReasonInfo, statusInfo } from "@/lib/services";
 import { toInternational, whatsappLink } from "@/lib/contact";
 import { StatusBadge } from "../../status-badge";
@@ -126,6 +127,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   ]);
   if (!r) notFound();
 
+  const paySummary = await getPaymentSummary(r);
   const serviceName = (svcRows ?? []).find((s) => s.slug === r.service)?.name;
   const servicePart = serviceName ? `${serviceName} ` : "";
   const firstName = r.full_name.split(" ")[0];
@@ -150,19 +152,28 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           trackLine,
         ].join("\n\n")
       : null;
-  const payableAmount = r.deposit_amount ?? r.agreed_amount;
   const payUrl = `https://www.tayari.tech/pay?ref=${encodeURIComponent(r.ref)}`;
   const depositMsg =
-    r.status === "agreed" && payableAmount != null && Number(payableAmount) > 0
+    paySummary.phase === "deposit"
       ? [
           `Hello ${firstName},`,
-          `As agreed for your ${servicePart}request (Ref: ${r.ref}), please pay the deposit of KES ${Number(payableAmount).toLocaleString("en-KE")} using this link:\n${payUrl}`,
+          `As agreed for your ${servicePart}request (Ref: ${r.ref}), please pay the deposit of KES ${paySummary.nextAmount.toLocaleString("en-KE")} using this link:\n${payUrl}`,
+          `Enter your M-Pesa phone number on the page and confirm with your M-Pesa PIN.`,
+          trackLine,
+        ].join("\n\n")
+      : null;
+  const balanceMsg =
+    paySummary.phase === "balance"
+      ? [
+          `Hello ${firstName},`,
+          `Your ${servicePart}request (Ref: ${r.ref}) has a remaining balance of KES ${paySummary.balance.toLocaleString("en-KE")} (Total: KES ${paySummary.agreed.toLocaleString("en-KE")}, Paid: KES ${paySummary.totalPaid.toLocaleString("en-KE")}).`,
+          `Please pay the remaining amount using this link:\n${payUrl}`,
           `Enter your M-Pesa phone number on the page and confirm with your M-Pesa PIN.`,
           trackLine,
         ].join("\n\n")
       : null;
   const payMsg =
-    !depositMsg && r.agreed_amount != null && MPESA_TILL
+    !depositMsg && !balanceMsg && r.agreed_amount != null && MPESA_TILL
       ? [
           `Hello ${firstName},`,
           `As agreed for your ${servicePart}request (Ref: ${r.ref}), please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods:\nTill Number: ${MPESA_TILL} (${MPESA_NAME})`,
@@ -178,7 +189,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
     ref: r.ref,
     agreedAmount: r.agreed_amount,
     mpesaCode: r.mpesa_code,
-    hasPayMsg: Boolean(depositMsg || payMsg),
+    hasPayMsg: Boolean(depositMsg || balanceMsg || payMsg),
   });
 
   return (
@@ -211,6 +222,12 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           )}
           {r.deposit_amount != null && (
             <div><dt className="text-xs font-medium text-slate-500">Deposit</dt><dd className="mt-0.5 font-medium text-slate-900">KES {Number(r.deposit_amount).toLocaleString("en-KE")}</dd></div>
+          )}
+          {paySummary.totalPaid > 0 && (
+            <div><dt className="text-xs font-medium text-slate-500">Paid so far</dt><dd className="mt-0.5 font-medium text-emerald-700">KES {paySummary.totalPaid.toLocaleString("en-KE")}</dd></div>
+          )}
+          {paySummary.totalPaid > 0 && paySummary.balance > 0 && (
+            <div><dt className="text-xs font-medium text-slate-500">Balance due</dt><dd className="mt-0.5 font-semibold text-amber-700">KES {paySummary.balance.toLocaleString("en-KE")}</dd></div>
           )}
           {r.mpesa_code && (
             <div><dt className="text-xs font-medium text-slate-500">Payment ref</dt><dd className="mt-0.5 font-mono font-semibold uppercase text-slate-900">{r.mpesa_code}</dd></div>
@@ -248,7 +265,17 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
               Send deposit link
             </a>
           )}
-          {r.status === "agreed" && (
+          {balanceMsg && (
+            <a
+              href={whatsappLink(clientWa, balanceMsg)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary"
+            >
+              Send balance link (KES {paySummary.balance.toLocaleString("en-KE")})
+            </a>
+          )}
+          {(paySummary.phase === "deposit" || paySummary.phase === "balance") && (
             <form action={verifyPayheroPayment.bind(null, r.ref)}>
               <button type="submit" className="btn-outline w-full sm:w-auto">
                 Check PayHero payment

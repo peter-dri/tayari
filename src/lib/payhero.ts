@@ -131,7 +131,7 @@ export async function markAttemptPaid(attemptId: string, mpesaCode: string): Pro
 
   const { data: req } = await supabase
     .from("requests")
-    .select("status, paid_at")
+    .select("status, paid_at, agreed_amount, deposit_amount")
     .eq("id", updated.request_id)
     .maybeSingle();
 
@@ -139,6 +139,7 @@ export async function markAttemptPaid(attemptId: string, mpesaCode: string): Pro
 
   const shouldAdvance =
     req.status === "agreed" || req.status === "new" || req.status === "contacted";
+  const label = shouldAdvance ? "payment" : "balance payment";
 
   await supabase
     .from("requests")
@@ -152,7 +153,7 @@ export async function markAttemptPaid(attemptId: string, mpesaCode: string): Pro
   await supabase.from("request_notes").insert({
     request_id: updated.request_id,
     author_id: null,
-    body: `M-Pesa payment received via PayHero: KES ${Number(updated.amount).toLocaleString("en-KE")} (Code: ${cleanCode})`,
+    body: `M-Pesa ${label} received via PayHero: KES ${Number(updated.amount).toLocaleString("en-KE")} (Code: ${cleanCode})`,
   });
 }
 
@@ -163,6 +164,63 @@ export async function markAttemptFailed(attemptId: string, reason?: string): Pro
     .update({ status: "failed", failure_reason: reason ?? null })
     .eq("id", attemptId)
     .eq("status", "queued");
+}
+
+const PAYABLE_STATUSES = new Set(["agreed", "paid", "in_progress", "completed"]);
+
+export type PaymentSummary = {
+  agreed: number;
+  totalPaid: number;
+  balance: number;
+  nextAmount: number;
+  phase: "deposit" | "balance" | "none";
+};
+
+/** Compute total paid, remaining balance, and whether a deposit or balance payment is due. */
+export async function getPaymentSummary(req: {
+  id: string;
+  status: string;
+  agreed_amount: number | string | null;
+  deposit_amount: number | string | null;
+}): Promise<PaymentSummary> {
+  const agreed = req.agreed_amount != null ? Number(req.agreed_amount) : 0;
+  const deposit = req.deposit_amount != null ? Number(req.deposit_amount) : null;
+
+  const supabase = adminClient();
+  const { data: paidAttempts } = await supabase
+    .from("payment_attempts")
+    .select("amount")
+    .eq("request_id", req.id)
+    .eq("status", "success");
+
+  let totalPaid = (paidAttempts ?? []).reduce((sum, a) => sum + Number(a.amount), 0);
+
+  // If staff manually confirmed payment without a PayHero record, treat the deposit (or full amount) as paid.
+  if (
+    totalPaid === 0 &&
+    (req.status === "paid" || req.status === "in_progress" || req.status === "completed")
+  ) {
+    totalPaid = deposit != null && deposit > 0 ? deposit : agreed;
+  }
+
+  const balance = Math.max(0, Math.round((agreed - totalPaid) * 100) / 100);
+
+  if (req.status === "agreed") {
+    const nextAmount = deposit != null && deposit > 0 ? deposit : agreed;
+    if (Number.isFinite(nextAmount) && nextAmount > 0) {
+      return { agreed, totalPaid, balance, nextAmount, phase: "deposit" };
+    }
+    return { agreed, totalPaid, balance, nextAmount: 0, phase: "none" };
+  }
+
+  if (
+    (req.status === "paid" || req.status === "in_progress" || req.status === "completed") &&
+    balance > 0
+  ) {
+    return { agreed, totalPaid, balance, nextAmount: balance, phase: "balance" };
+  }
+
+  return { agreed, totalPaid, balance, nextAmount: 0, phase: "none" };
 }
 
 /** Look up the latest queued PayHero attempt for a request ref and sync it with PayHero. */
@@ -178,7 +236,7 @@ export async function syncQueuedPaymentByRef(ref: string): Promise<boolean> {
       .eq("ref", cleanRef)
       .maybeSingle();
 
-    if (!reqRow || reqRow.status !== "agreed") return false;
+    if (!reqRow || !PAYABLE_STATUSES.has(reqRow.status)) return false;
 
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: attempt } = await supabase

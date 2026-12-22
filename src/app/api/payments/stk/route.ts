@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/supabase/server";
-import { initiateStkPush, markAttemptFailed, normalizeKenyaPhone } from "@/lib/payhero";
+import { getPaymentSummary, initiateStkPush, markAttemptFailed, normalizeKenyaPhone } from "@/lib/payhero";
 
 export async function POST(request: Request) {
   let body: { ref?: unknown; phone?: unknown };
@@ -33,20 +33,15 @@ export async function POST(request: Request) {
   if (!reqRow) {
     return NextResponse.json({ error: "Request not found." }, { status: 404 });
   }
-  if (reqRow.status !== "agreed") {
-    return NextResponse.json(
-      { error: "No deposit is due for this request right now." },
-      { status: 409 },
-    );
-  }
 
-  const payable = Number(reqRow.deposit_amount ?? reqRow.agreed_amount);
-  if (!Number.isFinite(payable) || payable <= 0) {
+  const summary = await getPaymentSummary(reqRow);
+  if (summary.phase === "none" || !Number.isFinite(summary.nextAmount) || summary.nextAmount <= 0) {
     return NextResponse.json(
-      { error: "No payment amount has been set yet." },
+      { error: "No payment is due for this request right now." },
       { status: 409 },
     );
   }
+  const payable = summary.nextAmount;
 
   const now = Date.now();
   const fifteenMinAgo = new Date(now - 15 * 60 * 1000).toISOString();

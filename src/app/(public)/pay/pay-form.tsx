@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 type Props = {
+  paymentType: "deposit" | "balance";
   refCode: string;
   serviceName: string;
-  depositAmount: number;
+  amountDue: number;
   agreedAmount: number | null;
+  totalPaid: number;
 };
 
 type PayState =
@@ -17,10 +19,18 @@ type PayState =
   | { phase: "success"; mpesaCode: string | null }
   | { phase: "error"; message: string };
 
-export function PayForm({ refCode, serviceName, depositAmount, agreedAmount }: Props) {
+export function PayForm({
+  paymentType,
+  refCode,
+  serviceName,
+  amountDue,
+  agreedAmount,
+  totalPaid,
+}: Props) {
   const [phone, setPhone] = useState("");
   const [state, setState] = useState<PayState>({ phase: "idle" });
   const pollsRef = useRef(0);
+  const isBalance = paymentType === "balance";
 
   useEffect(() => {
     if (state.phase !== "waiting") return;
@@ -103,8 +113,10 @@ export function PayForm({ refCode, serviceName, depositAmount, agreedAmount }: P
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Payment confirmed</h1>
         <p className="text-sm text-slate-600">
-          We received <span className="font-semibold text-slate-900">KES {depositAmount.toLocaleString("en-KE")}</span>{" "}
-          for your <span className="font-medium text-slate-800">{serviceName}</span> request.
+          We received{" "}
+          <span className="font-semibold text-slate-900">KES {amountDue.toLocaleString("en-KE")}</span>{" "}
+          {isBalance ? "for the remaining balance on" : "for"} your{" "}
+          <span className="font-medium text-slate-800">{serviceName}</span> request.
         </p>
         {state.mpesaCode && (
           <p className="mx-auto inline-block rounded-xl bg-emerald-50 px-4 py-2 font-mono text-base font-bold text-emerald-800 ring-1 ring-emerald-200">
@@ -125,7 +137,7 @@ export function PayForm({ refCode, serviceName, depositAmount, agreedAmount }: P
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-500">
-            Deposit payment
+            {isBalance ? "Remaining balance" : "Deposit payment"}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{serviceName}</h1>
         </div>
@@ -135,13 +147,16 @@ export function PayForm({ refCode, serviceName, depositAmount, agreedAmount }: P
       </div>
 
       <div className="rounded-2xl border border-brand-100 bg-brand-50/70 p-4 text-center">
-        <p className="text-xs font-medium uppercase tracking-wide text-brand-600">Amount due</p>
-        <p className="mt-1 text-3xl font-bold tracking-tight text-brand-700">
-          KES {depositAmount.toLocaleString("en-KE")}
+        <p className="text-xs font-medium uppercase tracking-wide text-brand-600">
+          {isBalance ? "Balance due" : "Amount due"}
         </p>
-        {agreedAmount != null && agreedAmount > depositAmount && (
+        <p className="mt-1 text-3xl font-bold tracking-tight text-brand-700">
+          KES {amountDue.toLocaleString("en-KE")}
+        </p>
+        {agreedAmount != null && (isBalance || agreedAmount > amountDue) && (
           <p className="mt-1 text-xs text-slate-600">
             Agreed total: KES {agreedAmount.toLocaleString("en-KE")}
+            {totalPaid > 0 ? ` · Paid: KES ${totalPaid.toLocaleString("en-KE")}` : ""}
           </p>
         )}
       </div>
@@ -152,7 +167,7 @@ export function PayForm({ refCode, serviceName, depositAmount, agreedAmount }: P
           <p className="font-semibold text-slate-900">M-Pesa prompt sent!</p>
           <p className="text-sm text-slate-600">
             Check your phone and enter your M-Pesa PIN to complete the payment of{" "}
-            <strong>KES {depositAmount.toLocaleString("en-KE")}</strong>.
+            <strong>KES {amountDue.toLocaleString("en-KE")}</strong>.
           </p>
         </div>
       ) : (
@@ -188,7 +203,7 @@ export function PayForm({ refCode, serviceName, depositAmount, agreedAmount }: P
           >
             {state.phase === "sending"
               ? "Sending prompt…"
-              : `Pay KES ${depositAmount.toLocaleString("en-KE")} via M-Pesa`}
+              : `Pay KES ${amountDue.toLocaleString("en-KE")} via M-Pesa`}
           </button>
         </form>
       )}

@@ -1,8 +1,10 @@
 "use server";
 
-import { publicClient } from "@/lib/supabase/server";
-import { syncQueuedPaymentByRef } from "@/lib/payhero";
+import { adminClient, publicClient } from "@/lib/supabase/server";
+import { getPaymentSummary, syncQueuedPaymentByRef } from "@/lib/payhero";
 import { getServiceBySlug } from "@/lib/services-db";
+
+const PAYABLE_STATUSES = new Set(["agreed", "paid", "in_progress", "completed"]);
 
 export type TrackState =
   | {
@@ -15,6 +17,7 @@ export type TrackState =
         rejection_reason: string | null;
         rejection_note: string | null;
         created_at: string;
+        balance_due: number | null;
       };
     }
   | undefined;
@@ -32,7 +35,7 @@ export async function trackRequest(_prev: TrackState, fd: FormData): Promise<Tra
   let row = Array.isArray(data) ? data[0] : null;
   if (!row) return { error: "We couldn't find a request with that reference and phone number." };
 
-  if (row.status === "agreed") {
+  if (PAYABLE_STATUSES.has(row.status)) {
     const synced = await syncQueuedPaymentByRef(row.ref);
     if (synced) {
       const refreshed = await publicClient().rpc("track_request", { p_ref: ref, p_phone: phone });
@@ -42,6 +45,21 @@ export async function trackRequest(_prev: TrackState, fd: FormData): Promise<Tra
     }
   }
 
+  let balanceDue: number | null = null;
+  if (row.status === "paid" || row.status === "in_progress" || row.status === "completed") {
+    const { data: payRow } = await adminClient()
+      .from("requests")
+      .select("id, status, agreed_amount, deposit_amount")
+      .eq("ref", row.ref)
+      .maybeSingle();
+    if (payRow) {
+      const summary = await getPaymentSummary(payRow);
+      if (summary.phase === "balance" && summary.balance > 0) {
+        balanceDue = summary.balance;
+      }
+    }
+  }
+
   const svc = await getServiceBySlug(row.service);
-  return { result: { ...row, service_name: svc?.name ?? row.service } };
+  return { result: { ...row, service_name: svc?.name ?? row.service, balance_due: balanceDue } };
 }

@@ -125,6 +125,20 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
             </div>
           )}
 
+          {r.balance_due != null && r.balance_due > 0 && (
+            <div className="flex flex-col gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-amber-950">
+                Remaining balance: <span className="font-semibold">KES {r.balance_due.toLocaleString("en-KE")}</span>
+              </p>
+              <Link
+                href={`/pay?ref=${encodeURIComponent(r.ref)}`}
+                className="btn-primary shrink-0 text-sm"
+              >
+                Pay remaining amount →
+              </Link>
+            </div>
+          )}
+
           {r.status === "rejected" && (
             <div className="space-y-3 rounded-xl border border-red-200/80 bg-red-50/60 p-4 text-sm text-red-900">
               <p>{rejectionInfo?.client ?? "We are unable to proceed with this request at this time."}</p>

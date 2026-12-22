@@ -3,14 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { adminClient } from "@/lib/supabase/server";
-import { syncQueuedPaymentByRef } from "@/lib/payhero";
+import { getPaymentSummary, syncQueuedPaymentByRef } from "@/lib/payhero";
 import { getServiceBySlug } from "@/lib/services-db";
 import { PayForm } from "./pay-form";
 
 export const metadata: Metadata = {
-  title: "Pay deposit",
+  title: "Pay",
   robots: { index: false },
 };
+
+const PAYABLE_STATUSES = new Set(["agreed", "paid", "in_progress", "completed"]);
 
 export default function PayPage({ searchParams }: PageProps<"/pay">) {
   return (
@@ -45,7 +47,7 @@ async function PayContent({ searchParams }: { searchParams: PageProps<"/pay">["s
   const supabase = adminClient();
   let { data: r } = await supabase
     .from("requests")
-    .select("ref, service, status, agreed_amount, deposit_amount, mpesa_code")
+    .select("id, ref, service, status, agreed_amount, deposit_amount, mpesa_code")
     .eq("ref", ref)
     .maybeSingle();
 
@@ -61,20 +63,36 @@ async function PayContent({ searchParams }: { searchParams: PageProps<"/pay">["s
     );
   }
 
-  if (r.status === "agreed") {
+  if (PAYABLE_STATUSES.has(r.status)) {
     const synced = await syncQueuedPaymentByRef(r.ref);
     if (synced) {
       const refreshed = await supabase
         .from("requests")
-        .select("ref, service, status, agreed_amount, deposit_amount, mpesa_code")
+        .select("id, ref, service, status, agreed_amount, deposit_amount, mpesa_code")
         .eq("ref", ref)
         .maybeSingle();
       if (refreshed.data) r = refreshed.data;
     }
   }
 
-  const svc = await getServiceBySlug(r.service);
+  const [svc, summary] = await Promise.all([
+    getServiceBySlug(r.service),
+    getPaymentSummary(r),
+  ]);
   const serviceName = svc?.name ?? r.service;
+
+  if (summary.phase === "deposit" || summary.phase === "balance") {
+    return (
+      <PayForm
+        paymentType={summary.phase}
+        refCode={r.ref}
+        serviceName={serviceName}
+        amountDue={summary.nextAmount}
+        agreedAmount={summary.agreed > 0 ? summary.agreed : null}
+        totalPaid={summary.totalPaid}
+      />
+    );
+  }
 
   if (r.status === "paid" || r.status === "in_progress" || r.status === "completed") {
     return (
@@ -82,11 +100,11 @@ async function PayContent({ searchParams }: { searchParams: PageProps<"/pay">["s
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-accent text-2xl font-bold text-white shadow-sm">
           ✓
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Payment received</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Paid in full</h1>
         <p className="text-sm text-slate-600">
           Payment for your <span className="font-medium text-slate-800">{serviceName}</span> request (Ref{" "}
-          <span className="font-mono font-semibold">{r.ref}</span>) has already been confirmed
-          {r.mpesa_code ? ` (Code: ${r.mpesa_code})` : ""}.
+          <span className="font-mono font-semibold">{r.ref}</span>) has been confirmed
+          {r.mpesa_code ? ` (Ref: ${r.mpesa_code})` : ""}.
         </p>
         <Link href={`/track?ref=${encodeURIComponent(r.ref)}`} className="btn-primary">
           Track your request
@@ -94,30 +112,16 @@ async function PayContent({ searchParams }: { searchParams: PageProps<"/pay">["s
       </div>
     );
   }
-
-  const payable = Number(r.deposit_amount ?? r.agreed_amount);
-  if (r.status !== "agreed" || !Number.isFinite(payable) || payable <= 0) {
-    return (
-      <div className="card space-y-4 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">No payment due right now</h1>
-        <p className="text-sm text-slate-600">
-          Request <span className="font-mono font-semibold">{r.ref}</span> does not have a pending deposit at this time.
-        </p>
-        <Link href={`/track?ref=${encodeURIComponent(r.ref)}`} className="btn-primary">
-          Track your request
-        </Link>
-      </div>
-    );
-  }
-
-  const agreedTotal = r.agreed_amount != null ? Number(r.agreed_amount) : null;
 
   return (
-    <PayForm
-      refCode={r.ref}
-      serviceName={serviceName}
-      depositAmount={payable}
-      agreedAmount={agreedTotal}
-    />
+    <div className="card space-y-4 text-center">
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">No payment due right now</h1>
+      <p className="text-sm text-slate-600">
+        Request <span className="font-mono font-semibold">{r.ref}</span> does not have a pending payment at this time.
+      </p>
+      <Link href={`/track?ref=${encodeURIComponent(r.ref)}`} className="btn-primary">
+        Track your request
+      </Link>
+    </div>
   );
 }
