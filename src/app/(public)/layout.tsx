@@ -1,12 +1,20 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <Link href="/" className="text-xl font-bold tracking-tight text-brand-700">
-            Tayari<span className="text-accent">.</span>
+      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white">
+        <nav className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2.5">
+          <Link href="/" className="shrink-0" aria-label="Tayari — Your process, handled.">
+            <Image
+              src="/letterhead.jpeg"
+              alt="Tayari — Your process, handled."
+              width={1600}
+              height={633}
+              priority
+              className="h-10 w-auto sm:h-12"
+            />
           </Link>
           <div className="flex items-center gap-4 text-sm font-medium">
             <Link href="/#services" className="text-slate-600 hover:text-slate-900">Services</Link>

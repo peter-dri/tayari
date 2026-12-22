@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SERVICES } from "@/lib/services";
 import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
@@ -13,7 +14,17 @@ export default function Home() {
   return (
     <>
       <section className="bg-gradient-to-b from-brand-50 to-transparent">
-        <div className="mx-auto max-w-5xl px-4 pb-12 pt-14 sm:pt-20">
+        <div className="mx-auto max-w-5xl px-4 pb-12 pt-8 sm:pt-12">
+          <div className="mb-8 inline-block rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <Image
+              src="/letterhead.jpeg"
+              alt="Tayari — Your process, handled."
+              width={1600}
+              height={633}
+              priority
+              className="h-auto w-full max-w-md"
+            />
+          </div>
           <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Tayari</p>
           <h1 className="mt-2 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
             Your process, handled.
