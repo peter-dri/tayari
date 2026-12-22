@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
+import { adminClient } from "@/lib/supabase/server";
 import { getPaymentSummary } from "@/lib/payhero";
 import { rejectionReasonInfo, statusInfo } from "@/lib/services";
 import { toInternational, whatsappLink } from "@/lib/contact";
@@ -87,7 +88,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase, user } = await requireStaff();
 
-  const [{ data: r }, { data: notes }, { data: staff }, { data: svcRows }, { data: attempts }] = await Promise.all([
+  const [{ data: r }, { data: notes }, { data: staff }, { data: svcRows }, { data: attempts }, { data: files }] = await Promise.all([
     supabase.from("requests").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("request_notes")
@@ -102,8 +103,22 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       .eq("request_id", id)
       .order("created_at", { ascending: false })
       .limit(5),
+    supabase
+      .from("request_files")
+      .select("id, category, file_name, storage_path, size_bytes, created_at")
+      .eq("request_id", id)
+      .order("created_at", { ascending: true }),
   ]);
   if (!r) notFound();
+
+  const fileLinks = await Promise.all(
+    (files ?? []).map(async (f) => {
+      const { data } = await adminClient()
+        .storage.from("request-files")
+        .createSignedUrl(f.storage_path, 3600);
+      return { ...f, url: data?.signedUrl ?? null };
+    }),
+  );
 
   const paySummary = await getPaymentSummary(r);
   const serviceRow = (svcRows ?? []).find((s) => s.slug === r.service);
@@ -242,6 +257,46 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
             {r.details}
           </p>
         </div>
+
+        {fileLinks.length > 0 && (
+          <div className="mt-5">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Documents</p>
+            <ul className="mt-2 space-y-2">
+              {fileLinks.map((f) => {
+                const badge =
+                  f.category === "cv" ? "CV" : f.category === "abstract" ? "Abstract" : "Supporting";
+                const kb = Math.max(1, Math.round(Number(f.size_bytes) / 1024));
+                const sizeText = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
+                return (
+                  <li
+                    key={f.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-slate-50/60 px-3.5 py-2.5 text-sm"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
+                        {badge}
+                      </span>
+                      <span className="truncate font-medium text-slate-800">{f.file_name}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{sizeText}</span>
+                    </div>
+                    {f.url ? (
+                      <a
+                        href={f.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 text-xs font-semibold text-brand-600 hover:text-brand-700 hover:underline"
+                      >
+                        Open / Download →
+                      </a>
+                    ) : (
+                      <span className="text-xs text-slate-400">Unavailable</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {quickNext && (

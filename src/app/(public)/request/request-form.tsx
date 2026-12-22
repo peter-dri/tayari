@@ -1,18 +1,115 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { submitRequest, type FormState } from "@/app/actions";
 import { CANCELLATION_FEE_PERCENT, type Service } from "@/lib/services";
 
+const ACCEPT_FILES = ".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp";
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+
 export function RequestForm({ services, initialService }: { services: Service[]; initialService?: string }) {
+  const router = useRouter();
   const [state, action, pending] = useActionState<FormState, FormData>(submitRequest, undefined);
   const initialMatch = services.find((s) => s.slug === initialService);
   const [service, setService] = useState(initialMatch?.slug ?? "");
   const [fullName, setFullName] = useState(state?.values?.full_name ?? "");
   const [phone, setPhone] = useState(state?.values?.phone ?? "");
+  const [primaryFile, setPrimaryFile] = useState<File | null>(null);
+  const [extraFiles, setExtraFiles] = useState<File[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadFailedRef, setUploadFailedRef] = useState<{ ref: string; service: string; message: string } | null>(null);
+  const handledRef = useRef<string | null>(null);
   const selected = services.find((s) => s.slug === service);
   const v = state?.values ?? {};
+
+  function validateFile(file: File): string | null {
+    if (file.size > MAX_FILE_BYTES) {
+      return `"${file.name}" is larger than 4 MB. Please pick a smaller file.`;
+    }
+    return null;
+  }
+
+  function handlePrimaryChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setFileError(null);
+    const f = e.target.files?.[0] ?? null;
+    if (f) {
+      const err = validateFile(f);
+      if (err) {
+        setFileError(err);
+        e.target.value = "";
+        setPrimaryFile(null);
+        return;
+      }
+    }
+    setPrimaryFile(f);
+  }
+
+  function handleExtraChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setFileError(null);
+    const list = Array.from(e.target.files ?? []).slice(0, 2);
+    for (const f of list) {
+      const err = validateFile(f);
+      if (err) {
+        setFileError(err);
+        e.target.value = "";
+        setExtraFiles([]);
+        return;
+      }
+    }
+    setExtraFiles(list);
+  }
+
+  useEffect(() => {
+    const uploaded = state?.uploaded;
+    if (!uploaded || handledRef.current === uploaded.ref) return;
+    handledRef.current = uploaded.ref;
+
+    const primaryCategory = uploaded.service === "sponsors" ? "abstract" : "cv";
+    const queue: { category: string; file: File }[] = [];
+    if (primaryFile) queue.push({ category: primaryCategory, file: primaryFile });
+    for (const f of extraFiles) queue.push({ category: "supporting", file: f });
+
+    const dest = `/request/sent?ref=${encodeURIComponent(uploaded.ref)}&service=${encodeURIComponent(uploaded.service)}`;
+    if (queue.length === 0) {
+      router.push(dest);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      setUploading(true);
+      try {
+        for (const item of queue) {
+          const body = new FormData();
+          body.set("ref", uploaded.ref);
+          body.set("category", item.category);
+          body.set("file", item.file);
+          const res = await fetch("/api/requests/upload", { method: "POST", body });
+          if (!res.ok) {
+            const data = (await res.json().catch(() => null)) as { error?: string } | null;
+            throw new Error(data?.error || `Could not upload ${item.file.name}.`);
+          }
+        }
+        if (!cancelled) router.push(dest);
+      } catch (err) {
+        if (!cancelled) {
+          setUploading(false);
+          setUploadFailedRef({
+            ref: uploaded.ref,
+            service: uploaded.service,
+            message: err instanceof Error ? err.message : "Could not upload one of your documents.",
+          });
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state?.uploaded, primaryFile, extraFiles, router]);
 
   useEffect(() => {
     try {
@@ -42,6 +139,24 @@ export function RequestForm({ services, initialService }: { services: Service[];
   const isSponsors = service === "sponsors";
   const isPassport = service === "passport";
   const isCustom = Boolean(service) && !isPlacement && !isSponsors && !isPassport;
+  const hasFiles = Boolean(primaryFile) || extraFiles.length > 0;
+
+  if (uploadFailedRef) {
+    const dest = `/request/sent?ref=${encodeURIComponent(uploadFailedRef.ref)}&service=${encodeURIComponent(uploadFailedRef.service)}`;
+    return (
+      <div className="card space-y-4">
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm text-amber-950">
+          <p className="font-semibold">Your request was saved (Ref: {uploadFailedRef.ref}).</p>
+          <p className="mt-1">
+            However, a document failed to upload: {uploadFailedRef.message} You can share your files with us on WhatsApp after continuing.
+          </p>
+        </div>
+        <Link href={dest} className="btn-primary w-full">
+          Continue to confirmation →
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <form action={action} onSubmit={rememberContact} className="card space-y-5">
@@ -52,7 +167,12 @@ export function RequestForm({ services, initialService }: { services: Service[];
           name="service"
           required
           value={service}
-          onChange={(e) => setService(e.target.value)}
+          onChange={(e) => {
+            setService(e.target.value);
+            setPrimaryFile(null);
+            setExtraFiles([]);
+            setFileError(null);
+          }}
           className="input"
         >
           <option value="" disabled>Choose a service…</option>
@@ -132,7 +252,7 @@ export function RequestForm({ services, initialService }: { services: Service[];
                 required
                 minLength={2}
                 maxLength={120}
-                placeholder="e.g. University of Nairobi"
+                placeholder="e.g. Tharaka University"
                 className="input"
               />
             </div>
@@ -176,6 +296,39 @@ export function RequestForm({ services, initialService }: { services: Service[];
                 required
                 className="input"
               />
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
+            <p className="text-sm font-semibold text-slate-800">
+              Documents <span className="font-normal text-slate-400">(optional · PDF, Word, or image, max 4 MB each)</span>
+            </p>
+            <div>
+              <label htmlFor="cv_file" className="label">CV / Resume</label>
+              <input
+                id="cv_file"
+                type="file"
+                accept={ACCEPT_FILES}
+                onChange={handlePrimaryChange}
+                className="block w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              />
+              {primaryFile && <p className="mt-1 text-xs text-slate-500">{primaryFile.name}</p>}
+            </div>
+            <div>
+              <label htmlFor="supporting_files" className="label">
+                Other documents <span className="font-normal text-slate-400">(up to 2 — e.g. intro letter, transcript)</span>
+              </label>
+              <input
+                id="supporting_files"
+                type="file"
+                multiple
+                accept={ACCEPT_FILES}
+                onChange={handleExtraChange}
+                className="block w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              />
+              {extraFiles.length > 0 && (
+                <p className="mt-1 text-xs text-slate-500">{extraFiles.map((f) => f.name).join(", ")}</p>
+              )}
             </div>
           </div>
 
@@ -246,6 +399,39 @@ export function RequestForm({ services, initialService }: { services: Service[];
                 required
                 className="input"
               />
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-4">
+            <p className="text-sm font-semibold text-slate-800">
+              Documents <span className="font-normal text-slate-400">(optional · PDF, Word, or image, max 4 MB each)</span>
+            </p>
+            <div>
+              <label htmlFor="abstract_file" className="label">Abstract / proposal</label>
+              <input
+                id="abstract_file"
+                type="file"
+                accept={ACCEPT_FILES}
+                onChange={handlePrimaryChange}
+                className="block w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              />
+              {primaryFile && <p className="mt-1 text-xs text-slate-500">{primaryFile.name}</p>}
+            </div>
+            <div>
+              <label htmlFor="sponsor_supporting_files" className="label">
+                Other documents <span className="font-normal text-slate-400">(up to 2 — e.g. budget, event poster)</span>
+              </label>
+              <input
+                id="sponsor_supporting_files"
+                type="file"
+                multiple
+                accept={ACCEPT_FILES}
+                onChange={handleExtraChange}
+                className="block w-full text-sm text-slate-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100"
+              />
+              {extraFiles.length > 0 && (
+                <p className="mt-1 text-xs text-slate-500">{extraFiles.map((f) => f.name).join(", ")}</p>
+              )}
             </div>
           </div>
 
@@ -351,6 +537,7 @@ export function RequestForm({ services, initialService }: { services: Service[];
 
       {/* Honeypot for bots — hidden from people */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      <input type="hidden" name="has_files" value={hasFiles ? "1" : "0"} />
 
       <label className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm text-slate-700">
         <input type="checkbox" name="terms_ack" required className="mt-0.5 h-4 w-4 accent-brand-600" />
@@ -363,12 +550,16 @@ export function RequestForm({ services, initialService }: { services: Service[];
         </span>
       </label>
 
+      {fileError && (
+        <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{fileError}</p>
+      )}
+
       {state?.error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>
       )}
 
-      <button type="submit" disabled={pending} className="btn-primary w-full">
-        {pending ? "Sending…" : "Submit request"}
+      <button type="submit" disabled={pending || uploading} className="btn-primary w-full">
+        {uploading ? "Uploading documents…" : pending ? "Sending…" : "Submit request"}
       </button>
       <p className="text-center text-xs text-slate-500">
         Free to submit. You only pay after we agree on the plan.

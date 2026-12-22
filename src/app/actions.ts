@@ -5,7 +5,11 @@ import { publicClient } from "@/lib/supabase/server";
 import { getServiceBySlug } from "@/lib/services-db";
 import { notifyNewRequest } from "@/lib/notify";
 
-export type FormState = { error?: string; values?: Record<string, string> } | undefined;
+export type FormState = {
+  error?: string;
+  values?: Record<string, string>;
+  uploaded?: { ref: string; service: string };
+} | undefined;
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
@@ -143,6 +147,10 @@ export async function submitRequest(_prev: FormState, fd: FormData): Promise<For
     location: finalLocation,
     details,
   });
+
+  if (text(fd, "has_files") === "1") {
+    return { uploaded: { ref: String(ref), service } };
+  }
 
   redirect(`/request/sent?ref=${encodeURIComponent(ref)}&service=${service}`);
 }
