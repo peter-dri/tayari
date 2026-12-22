@@ -10,12 +10,13 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <Image
-          src="/letterhead.jpeg"
+          src="/letterhead.png"
           alt="Tayari — Your process, handled."
           width={1600}
-          height={633}
+          height={298}
           priority
-          className="mx-auto mb-6 h-11 w-auto"
+          unoptimized
+          className="mx-auto mb-6 h-12 w-auto"
         />
         <form action={action} className="card space-y-4">
           <h1 className="text-xl font-bold tracking-tight text-slate-900">Staff login</h1>

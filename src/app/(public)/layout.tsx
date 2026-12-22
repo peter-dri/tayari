@@ -5,18 +5,21 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <>
       <header className="border-b border-slate-200/80 bg-white">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:py-4">
-          <Link href="/" className="shrink-0" aria-label="Tayari — Your process, handled.">
+        <div className="mx-auto max-w-5xl px-4 py-3 sm:py-4">
+          <Link href="/" className="block w-full" aria-label="Tayari — Your process, handled.">
             <Image
-              src="/letterhead.jpeg"
+              src="/letterhead.png"
               alt="Tayari — Your process, handled."
               width={1600}
-              height={633}
+              height={298}
               priority
-              className="h-14 w-auto sm:h-20"
+              unoptimized
+              className="block h-auto w-full"
             />
           </Link>
-          <div className="flex items-center gap-4 text-sm font-medium sm:gap-6">
+        </div>
+        <nav className="border-t border-slate-100 bg-slate-50/60">
+          <div className="mx-auto flex max-w-5xl items-center justify-end gap-6 px-4 py-2 text-sm font-medium">
             <Link href="/#services" className="text-slate-600 transition hover:text-brand-600">
               Services
             </Link>
@@ -28,15 +31,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
           <p>
             <span className="font-semibold text-slate-800">Tayari</span>
             <span className="mx-2 text-slate-300">·</span>
             Independent coordination service — not a government agency.
           </p>
-          <div className="flex items-center gap-5 font-medium">
-            <Link href="/track" className="transition hover:text-brand-600">Track</Link>
-          </div>
         </div>
       </footer>
     </>

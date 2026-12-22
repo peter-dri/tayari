@@ -13,12 +13,13 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <div className="flex items-center gap-4 sm:gap-6">
             <Link href="/admin" className="shrink-0" aria-label="Tayari Admin">
               <Image
-                src="/letterhead.jpeg"
+                src="/letterhead.png"
                 alt="Tayari — Your process, handled."
                 width={1600}
-                height={633}
+                height={298}
                 priority
-                className="h-9 w-auto"
+                unoptimized
+                className="h-8 w-auto"
               />
             </Link>
             <div className="flex items-center gap-3 border-l border-slate-200 pl-3 text-sm font-medium sm:gap-4 sm:pl-5">
