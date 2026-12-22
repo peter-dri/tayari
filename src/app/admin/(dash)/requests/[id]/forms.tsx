@@ -19,6 +19,8 @@ type Props = {
 export function UpdateForm(p: Props) {
   const [state, action, pending] = useActionState<AdminState, FormData>(updateRequest.bind(null, p.id), undefined);
   const [status, setStatus] = useState(p.status);
+  const showAmount = status === "agreed" || status === "paid" || status === "in_progress" || status === "completed";
+  const showMpesa = status === "paid" || status === "in_progress" || status === "completed";
 
   return (
     <form action={action} className="card space-y-4">
@@ -43,15 +45,34 @@ export function UpdateForm(p: Props) {
             {p.staff.map((s) => <option key={s.user_id} value={s.user_id}>{s.full_name}</option>)}
           </select>
         </div>
-        <div>
-          <label htmlFor="agreed_amount" className="label">Agreed amount (KES)</label>
-          <input id="agreed_amount" name="agreed_amount" inputMode="decimal" defaultValue={p.agreedAmount ?? ""} className="input" />
-        </div>
-        <div>
-          <label htmlFor="mpesa_code" className="label">M-Pesa code</label>
-          <input id="mpesa_code" name="mpesa_code" defaultValue={p.mpesaCode ?? ""} className="input font-mono uppercase" placeholder="e.g. SLK4XXXXXX" />
-          {p.paidAt && <p className="mt-1 text-xs text-slate-500">Paid {new Date(p.paidAt).toLocaleString("en-KE")}</p>}
-        </div>
+        {showAmount && (
+          <div>
+            <label htmlFor="agreed_amount" className="label">Agreed amount (KES)</label>
+            <input
+              id="agreed_amount"
+              name="agreed_amount"
+              inputMode="decimal"
+              required={status === "agreed"}
+              defaultValue={p.agreedAmount ?? ""}
+              placeholder="e.g. 1500"
+              className="input"
+            />
+          </div>
+        )}
+        {showMpesa && (
+          <div>
+            <label htmlFor="mpesa_code" className="label">M-Pesa code</label>
+            <input
+              id="mpesa_code"
+              name="mpesa_code"
+              required={status === "paid"}
+              defaultValue={p.mpesaCode ?? ""}
+              className="input font-mono uppercase"
+              placeholder="e.g. SLK4XXXXXX"
+            />
+            {p.paidAt && <p className="mt-1 text-xs text-slate-500">Paid {new Date(p.paidAt).toLocaleString("en-KE")}</p>}
+          </div>
+        )}
       </div>
 
       {status === "rejected" && (

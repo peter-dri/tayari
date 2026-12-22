@@ -29,22 +29,32 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
   const status = String(fd.get("status") ?? "");
   if (!STATUSES.some((s) => s.value === status)) return { error: "Invalid status." };
 
-  const amountRaw = String(fd.get("agreed_amount") ?? "").replace(/[, ]/g, "");
-  const agreedAmount = amountRaw === "" ? null : Number(amountRaw);
-  if (agreedAmount !== null && (!Number.isFinite(agreedAmount) || agreedAmount < 0))
-    return { error: "Agreed amount must be a number." };
-
-  const mpesaCode = String(fd.get("mpesa_code") ?? "").trim().toUpperCase() || null;
   const assignedTo = String(fd.get("assigned_to") ?? "") || null;
 
   const { data: before } = await supabase
     .from("requests")
-    .select("status, paid_at, rejection_reason, rejection_note")
+    .select("status, paid_at, agreed_amount, mpesa_code, rejection_reason, rejection_note")
     .eq("id", id)
     .single();
   if (!before) return { error: "Request not found." };
 
-  if (status === "paid" && !mpesaCode) return { error: "Enter the M-Pesa code before marking as paid." };
+  let agreedAmount: number | null = before.agreed_amount;
+  if (fd.has("agreed_amount")) {
+    const amountRaw = String(fd.get("agreed_amount") ?? "").replace(/[, ]/g, "");
+    agreedAmount = amountRaw === "" ? null : Number(amountRaw);
+    if (agreedAmount !== null && (!Number.isFinite(agreedAmount) || agreedAmount < 0))
+      return { error: "Agreed amount must be a number." };
+  }
+
+  let mpesaCode: string | null = before.mpesa_code;
+  if (fd.has("mpesa_code")) {
+    mpesaCode = String(fd.get("mpesa_code") ?? "").trim().toUpperCase() || null;
+  }
+
+  if (status === "agreed" && agreedAmount === null)
+    return { error: "Enter the agreed amount before marking as agreed." };
+  if (status === "paid" && !mpesaCode)
+    return { error: "Enter the M-Pesa code before marking as paid." };
 
   let rejectionReason: string | null = null;
   let rejectionNote: string | null = null;
@@ -62,7 +72,12 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
     }
   }
 
-  const paidAt = mpesaCode && !before.paid_at ? new Date().toISOString() : undefined;
+  const paidAtUpdate =
+    mpesaCode && !before.paid_at
+      ? { paid_at: new Date().toISOString() }
+      : fd.has("mpesa_code") && !mpesaCode
+        ? { paid_at: null }
+        : {};
 
   const { error } = await supabase
     .from("requests")
@@ -73,7 +88,7 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
       assigned_to: assignedTo,
       rejection_reason: rejectionReason,
       rejection_note: rejectionNote,
-      ...(paidAt ? { paid_at: paidAt } : {}),
+      ...paidAtUpdate,
     })
     .eq("id", id);
   if (error) {

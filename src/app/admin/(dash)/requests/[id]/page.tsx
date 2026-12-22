@@ -179,6 +179,12 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           <div><dt className="text-xs font-medium text-slate-500">Email</dt><dd className="mt-0.5">{r.email ? <a href={`mailto:${r.email}`} className="font-medium text-brand-600 hover:underline">{r.email}</a> : "—"}</dd></div>
           <div><dt className="text-xs font-medium text-slate-500">Location</dt><dd className="mt-0.5 text-slate-800">{r.location ?? "—"}</dd></div>
           <div><dt className="text-xs font-medium text-slate-500">Submitted</dt><dd className="mt-0.5 text-slate-800">{new Date(r.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+          {r.agreed_amount != null && (
+            <div><dt className="text-xs font-medium text-slate-500">Agreed amount</dt><dd className="mt-0.5 font-medium text-slate-900">KES {Number(r.agreed_amount).toLocaleString("en-KE")}</dd></div>
+          )}
+          {r.mpesa_code && (
+            <div><dt className="text-xs font-medium text-slate-500">M-Pesa code</dt><dd className="mt-0.5 font-mono font-semibold uppercase text-slate-900">{r.mpesa_code}</dd></div>
+          )}
         </dl>
 
         <div className="mt-5">
