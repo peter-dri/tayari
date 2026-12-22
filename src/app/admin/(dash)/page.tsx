@@ -71,36 +71,50 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
     query = query.or(`ref.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%,phone.ilike.%${safeQ}%`);
   }
 
-  const [{ data: rows, error }, { data: svcRows }, { data: allStatuses }] = await Promise.all([
+  const [{ data: rows, error }, { data: svcRows }, { data: allReqs }, { data: allPaidAttempts }] = await Promise.all([
     query,
     supabase.from("services").select("slug, name").order("sort_order", { ascending: true }),
-    supabase.from("requests").select("status"),
+    supabase.from("requests").select("id, status, agreed_amount, deposit_amount, refund_amount"),
+    supabase.from("payment_attempts").select("request_id, amount").eq("status", "success"),
   ]);
 
   const serviceList = svcRows ?? [];
   const serviceNames = new Map(serviceList.map((s) => [s.slug, s.name]));
 
-  // Count requests per status tab
+  // Paid sum per request from successful PayHero attempts
+  const paidByReq = new Map<string, number>();
+  for (const p of allPaidAttempts ?? []) {
+    paidByReq.set(p.request_id, (paidByReq.get(p.request_id) ?? 0) + Number(p.amount));
+  }
+
+  // Count requests per status tab + money snapshot
   const statusCounts = new Map<string, number>();
   let openCount = 0;
   let allCount = 0;
-  for (const row of allStatuses ?? []) {
+  let collectedTotal = 0;
+  let pendingBalanceTotal = 0;
+  let refundsDueTotal = 0;
+
+  for (const row of allReqs ?? []) {
     allCount += 1;
     statusCounts.set(row.status, (statusCounts.get(row.status) ?? 0) + 1);
     if (OPEN.includes(row.status)) openCount += 1;
-  }
 
-  // Batched fetch of successful PayHero payments for listed requests (avoids N+1)
-  const reqIds = (rows ?? []).map((r) => r.id);
-  const paidByReq = new Map<string, number>();
-  if (reqIds.length > 0) {
-    const { data: paidRows } = await supabase
-      .from("payment_attempts")
-      .select("request_id, amount")
-      .in("request_id", reqIds)
-      .eq("status", "success");
-    for (const p of paidRows ?? []) {
-      paidByReq.set(p.request_id, (paidByReq.get(p.request_id) ?? 0) + Number(p.amount));
+    const agreed = row.agreed_amount != null ? Number(row.agreed_amount) : 0;
+    const deposit = row.deposit_amount != null ? Number(row.deposit_amount) : null;
+    const paidAttemptsSum = paidByReq.get(row.id) ?? 0;
+
+    if (row.status === "cancelled") {
+      refundsDueTotal += Number(row.refund_amount ?? 0);
+      if (paidAttemptsSum > 0) collectedTotal += paidAttemptsSum;
+    } else if (row.status === "agreed") {
+      const due = deposit != null && deposit > 0 ? deposit : agreed;
+      if (due > 0) pendingBalanceTotal += due;
+    } else if (row.status === "paid" || row.status === "in_progress" || row.status === "completed") {
+      const effectivePaid = paidAttemptsSum > 0 ? paidAttemptsSum : deposit != null && deposit > 0 ? deposit : agreed;
+      collectedTotal += effectivePaid;
+      const balance = Math.max(0, agreed - effectivePaid);
+      if (balance > 0) pendingBalanceTotal += balance;
     }
   }
 
@@ -121,6 +135,27 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
 
   return (
     <div>
+      <div className="mb-4 grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-xs">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Collected</p>
+          <p className="mt-0.5 text-base font-bold text-emerald-700 sm:text-lg">
+            KES {Math.round(collectedTotal).toLocaleString("en-KE")}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-xs">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Pending</p>
+          <p className="mt-0.5 text-base font-bold text-amber-700 sm:text-lg">
+            KES {Math.round(pendingBalanceTotal).toLocaleString("en-KE")}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 shadow-xs">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Refunds due</p>
+          <p className={`mt-0.5 text-base font-bold sm:text-lg ${refundsDueTotal > 0 ? "text-red-600" : "text-slate-400"}`}>
+            KES {Math.round(refundsDueTotal).toLocaleString("en-KE")}
+          </p>
+        </div>
+      </div>
+
       <form method="get" action="/admin" className="mb-3 flex flex-col gap-2 sm:flex-row">
         {hasExplicitStatus && <input type="hidden" name="status" value={filter} />}
         <input

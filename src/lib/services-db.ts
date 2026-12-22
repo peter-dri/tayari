@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { publicClient } from "./supabase/server";
 import type { Service } from "./services";
 
-const COLUMNS = "slug, name, who, description, placeholder, disclaimer, ack_label, icon, sort_order, active";
+const COLUMNS =
+  "slug, name, who, description, placeholder, disclaimer, ack_label, icon, sort_order, active, default_amount, default_deposit";
 
 export async function getAllServices(): Promise<Service[]> {
   "use cache";

@@ -10,12 +10,15 @@ type Props = {
   status: string;
   agreedAmount: number | null;
   depositAmount: number | null;
+  defaultAmount: number | null;
+  defaultDeposit: number | null;
   mpesaCode: string | null;
   assignedTo: string | null;
   paidAt: string | null;
   balanceDue: number;
   rejectionReason: string | null;
   rejectionNote: string | null;
+  nextWhatsapp: { label: string; href: string } | null;
   staff: { user_id: string; full_name: string }[];
 };
 
@@ -57,7 +60,7 @@ export function UpdateForm(p: Props) {
                 name="agreed_amount"
                 inputMode="decimal"
                 required={status === "agreed"}
-                defaultValue={p.agreedAmount ?? ""}
+                defaultValue={p.agreedAmount ?? p.defaultAmount ?? ""}
                 placeholder="e.g. 2000"
                 className="input"
               />
@@ -70,7 +73,7 @@ export function UpdateForm(p: Props) {
                 id="deposit_amount"
                 name="deposit_amount"
                 inputMode="decimal"
-                defaultValue={p.depositAmount ?? ""}
+                defaultValue={p.depositAmount ?? p.defaultDeposit ?? ""}
                 placeholder="Leave blank for full amount"
                 className="input"
               />
@@ -145,7 +148,21 @@ export function UpdateForm(p: Props) {
       )}
 
       {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700">{state.ok}</p>}
+      {state?.ok && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm font-medium text-brand-700">
+          <span>{state.ok}</span>
+          {p.nextWhatsapp && (
+            <a
+              href={p.nextWhatsapp.href}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg bg-[#25D366] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1ebe5b]"
+            >
+              {p.nextWhatsapp.label} on WhatsApp →
+            </a>
+          )}
+        </div>
+      )}
       <button type="submit" disabled={pending} className="btn-primary w-full sm:w-auto">
         {pending ? "Saving…" : "Save changes"}
       </button>

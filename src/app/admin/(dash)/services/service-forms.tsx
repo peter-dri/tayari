@@ -42,6 +42,17 @@ export function CreateServiceForm() {
         </div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="new-amount" className="label">Default fee (KES) <span className="font-normal text-slate-400">(optional)</span></label>
+          <input id="new-amount" name="default_amount" inputMode="decimal" placeholder="e.g. 2000" className="input" />
+        </div>
+        <div>
+          <label htmlFor="new-deposit" className="label">Default deposit (KES) <span className="font-normal text-slate-400">(optional)</span></label>
+          <input id="new-deposit" name="default_deposit" inputMode="decimal" placeholder="e.g. 500" className="input" />
+        </div>
+      </div>
+
       <div>
         <label htmlFor="new-description" className="label">Short description</label>
         <input
@@ -101,7 +112,7 @@ export function EditServiceForm({ service: s }: { service: Service }) {
     updateService.bind(null, s.slug),
     undefined,
   );
-  const key = `${s.name}-${s.who}-${s.description}-${s.placeholder}-${s.disclaimer}-${s.ack_label}-${s.icon}-${s.sort_order}-${s.active}`;
+  const key = `${s.name}-${s.who}-${s.description}-${s.placeholder}-${s.disclaimer}-${s.ack_label}-${s.icon}-${s.sort_order}-${s.active}-${s.default_amount}-${s.default_deposit}`;
 
   return (
     <form key={key} action={action} className="mt-4 space-y-4 border-t border-slate-100 pt-4">
@@ -128,6 +139,17 @@ export function EditServiceForm({ service: s }: { service: Service }) {
         <div>
           <label htmlFor={`order-${s.slug}`} className="label">Display order</label>
           <input id={`order-${s.slug}`} name="sort_order" type="number" defaultValue={s.sort_order} className="input" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor={`amt-${s.slug}`} className="label">Default fee (KES) <span className="font-normal text-slate-400">(optional)</span></label>
+          <input id={`amt-${s.slug}`} name="default_amount" inputMode="decimal" defaultValue={s.default_amount ?? ""} placeholder="e.g. 2000" className="input" />
+        </div>
+        <div>
+          <label htmlFor={`dep-${s.slug}`} className="label">Default deposit (KES) <span className="font-normal text-slate-400">(optional)</span></label>
+          <input id={`dep-${s.slug}`} name="default_deposit" inputMode="decimal" defaultValue={s.default_deposit ?? ""} placeholder="e.g. 500" className="input" />
         </div>
       </div>
 

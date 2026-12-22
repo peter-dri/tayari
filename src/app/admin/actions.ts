@@ -227,6 +227,10 @@ function readServiceFields(fd: FormData) {
   const icon = VALID_ICONS.has(iconRaw) ? iconRaw : "other";
   const sortRaw = String(fd.get("sort_order") ?? "100").trim();
   const sortOrder = sortRaw === "" ? 100 : Number(sortRaw);
+  const defAmtRaw = String(fd.get("default_amount") ?? "").replace(/[, ]/g, "");
+  const defaultAmount = defAmtRaw === "" ? null : Number(defAmtRaw);
+  const defDepRaw = String(fd.get("default_deposit") ?? "").replace(/[, ]/g, "");
+  const defaultDeposit = defDepRaw === "" ? null : Number(defDepRaw);
 
   if (name.length < 2 || name.length > 80) return { error: "Name must be between 2 and 80 characters." };
   if (who.length > 80) return { error: "Audience must be 80 characters or fewer." };
@@ -236,6 +240,12 @@ function readServiceFields(fd: FormData) {
   if (disclaimer && disclaimer.length > 500) return { error: "Disclaimer must be 500 characters or fewer." };
   if (ackLabel && ackLabel.length > 200) return { error: "Confirmation label must be 200 characters or fewer." };
   if (!Number.isInteger(sortOrder)) return { error: "Order must be a whole number." };
+  if (defaultAmount !== null && (!Number.isFinite(defaultAmount) || defaultAmount < 0))
+    return { error: "Default fee must be a valid number." };
+  if (defaultDeposit !== null && (!Number.isFinite(defaultDeposit) || defaultDeposit < 0))
+    return { error: "Default deposit must be a valid number." };
+  if (defaultAmount !== null && defaultDeposit !== null && defaultDeposit > defaultAmount)
+    return { error: "Default deposit cannot be more than the default fee." };
 
   return {
     data: {
@@ -247,6 +257,8 @@ function readServiceFields(fd: FormData) {
       ack_label: ackLabel,
       icon,
       sort_order: sortOrder,
+      default_amount: defaultAmount,
+      default_deposit: defaultDeposit,
     },
   };
 }

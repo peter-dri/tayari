@@ -24,6 +24,8 @@ export type Service = {
   icon: ServiceIconKey;
   sort_order: number;
   active: boolean;
+  default_amount: number | null;
+  default_deposit: number | null;
 };
 
 export const CANCELLATION_FEE_PERCENT = 8;

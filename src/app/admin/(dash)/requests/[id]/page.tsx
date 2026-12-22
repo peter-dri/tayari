@@ -11,6 +11,16 @@ import { CopyButton } from "./copy-button";
 import { UpdateForm, NoteForm } from "./forms";
 
 export default function RequestDetailPage({ params }: PageProps<"/admin/requests/[id]">) {
+  const nextWhatsapp: { label: string; href: string } | null = depositMsg
+    ? { label: "Send deposit link", href: whatsappLink(clientWa, depositMsg) }
+    : balanceMsg
+      ? { label: "Send balance link", href: whatsappLink(clientWa, balanceMsg) }
+      : rejectMsg
+        ? { label: "Send rejection notice", href: whatsappLink(clientWa, rejectMsg) }
+        : statusUpdate
+          ? { label: statusUpdate.label, href: whatsappLink(clientWa, statusUpdate.message) }
+          : null;
+
   return (
     <Suspense fallback={<p className="text-slate-500">Loading…</p>}>
       <Detail params={params} />
@@ -94,7 +104,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       .eq("request_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("staff").select("user_id, full_name").order("full_name"),
-    supabase.from("services").select("slug, name"),
+    supabase.from("services").select("slug, name, default_amount, default_deposit"),
     supabase
       .from("payment_attempts")
       .select("id, phone, amount, status, mpesa_code, failure_reason, created_at")
@@ -105,7 +115,8 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   if (!r) notFound();
 
   const paySummary = await getPaymentSummary(r);
-  const serviceName = (svcRows ?? []).find((s) => s.slug === r.service)?.name;
+  const serviceRow = (svcRows ?? []).find((s) => s.slug === r.service);
+  const serviceName = serviceRow?.name;
   const servicePart = serviceName ? `${serviceName} ` : "";
   const firstName = r.full_name.split(" ")[0];
   const clientWa = toInternational(r.phone);
@@ -173,6 +184,16 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
     r.status === "in_progress" && paySummary.balance === 0
       ? { status: "completed", label: "Mark completed" }
       : null;
+
+  const nextWhatsapp: { label: string; href: string } | null = depositMsg
+    ? { label: "Send deposit link", href: whatsappLink(clientWa, depositMsg) }
+    : balanceMsg
+      ? { label: "Send balance link", href: whatsappLink(clientWa, balanceMsg) }
+      : rejectMsg
+        ? { label: "Send rejection notice", href: whatsappLink(clientWa, rejectMsg) }
+        : statusUpdate
+          ? { label: statusUpdate.label, href: whatsappLink(clientWa, statusUpdate.message) }
+          : null;
 
   return (
     <div className="space-y-4">
@@ -331,11 +352,14 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
         status={r.status}
         agreedAmount={r.agreed_amount}
         depositAmount={r.deposit_amount}
+        defaultAmount={serviceRow?.default_amount ?? null}
+        defaultDeposit={serviceRow?.default_deposit ?? null}
         mpesaCode={r.mpesa_code}
         assignedTo={r.assigned_to}
         rejectionReason={r.rejection_reason}
         rejectionNote={r.rejection_note}
         balanceDue={paySummary.balance}
+        nextWhatsapp={nextWhatsapp}
         staff={staff ?? []}
         paidAt={r.paid_at}
       />

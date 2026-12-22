@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { toggleService } from "../../actions";
 import type { Service } from "@/lib/services";
+import { CopyButton } from "../requests/[id]/copy-button";
 import { CreateServiceForm, DeleteServiceButton, EditServiceForm } from "./service-forms";
 
 export default function AdminServicesPage() {
@@ -16,7 +17,7 @@ async function ServicesManager() {
   const { supabase } = await requireStaff();
   const { data, error } = await supabase
     .from("services")
-    .select("slug, name, who, description, placeholder, disclaimer, ack_label, icon, sort_order, active")
+    .select("slug, name, who, description, placeholder, disclaimer, ack_label, icon, sort_order, active, default_amount, default_deposit")
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
@@ -61,17 +62,25 @@ async function ServicesManager() {
                 <p className="mt-1 text-sm text-slate-600">{s.description}</p>
                 <p className="mt-1.5 text-xs text-slate-500">
                   {s.who ? `${s.who} · ` : ""}Order #{s.sort_order}
+                  {s.default_amount != null ? ` · Default KES ${Number(s.default_amount).toLocaleString("en-KE")}` : ""}
+                  {s.default_deposit != null ? ` (deposit KES ${Number(s.default_deposit).toLocaleString("en-KE")})` : ""}
                   {s.ack_label ? " · Confirmation required" : ""}
                 </p>
               </div>
-              <form action={toggleService.bind(null, s.slug, !s.active)}>
-                <button
-                  type="submit"
-                  className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  {s.active ? "Hide" : "Show"}
-                </button>
-              </form>
+              <div className="flex items-center gap-2">
+                <CopyButton
+                  value={`https://www.tayari.tech/request?service=${s.slug}`}
+                  label="Copy link"
+                />
+                <form action={toggleService.bind(null, s.slug, !s.active)}>
+                  <button
+                    type="submit"
+                    className="cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    {s.active ? "Hide" : "Show"}
+                  </button>
+                </form>
+              </div>
             </div>
 
             <details className="mt-3">

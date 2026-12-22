@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { submitRequest, type FormState } from "@/app/actions";
 import { CANCELLATION_FEE_PERCENT, type Service } from "@/lib/services";
 
@@ -9,8 +9,34 @@ export function RequestForm({ services, initialService }: { services: Service[];
   const [state, action, pending] = useActionState<FormState, FormData>(submitRequest, undefined);
   const initialMatch = services.find((s) => s.slug === initialService);
   const [service, setService] = useState(initialMatch?.slug ?? "");
+  const [fullName, setFullName] = useState(state?.values?.full_name ?? "");
+  const [phone, setPhone] = useState(state?.values?.phone ?? "");
   const selected = services.find((s) => s.slug === service);
   const v = state?.values ?? {};
+
+  useEffect(() => {
+    try {
+      if (!state?.values?.full_name) {
+        const savedName = (localStorage.getItem("tayari_last_name") ?? "").trim();
+        if (savedName) setFullName(savedName);
+      }
+      if (!state?.values?.phone) {
+        const savedPhone = (localStorage.getItem("tayari_last_phone") ?? "").trim();
+        if (savedPhone) setPhone(savedPhone);
+      }
+    } catch {
+      // Ignore storage errors (e.g. private browsing).
+    }
+  }, [state?.values?.full_name, state?.values?.phone]);
+
+  function rememberContact() {
+    try {
+      if (fullName.trim()) localStorage.setItem("tayari_last_name", fullName.trim());
+      if (phone.trim()) localStorage.setItem("tayari_last_phone", phone.trim());
+    } catch {
+      // Ignore storage errors.
+    }
+  }
 
   const isPlacement = service === "attachment" || service === "internship";
   const isSponsors = service === "sponsors";
@@ -18,7 +44,7 @@ export function RequestForm({ services, initialService }: { services: Service[];
   const isCustom = Boolean(service) && !isPlacement && !isSponsors && !isPassport;
 
   return (
-    <form action={action} className="card space-y-5">
+    <form action={action} onSubmit={rememberContact} className="card space-y-5">
       <div>
         <label htmlFor="service" className="label">What do you need?</label>
         <select
@@ -51,7 +77,17 @@ export function RequestForm({ services, initialService }: { services: Service[];
 
       <div>
         <label htmlFor="full_name" className="label">Full name</label>
-        <input id="full_name" name="full_name" defaultValue={v.full_name} required minLength={2} maxLength={120} autoComplete="name" className="input" />
+        <input
+          id="full_name"
+          name="full_name"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          required
+          minLength={2}
+          maxLength={120}
+          autoComplete="name"
+          className="input"
+        />
       </div>
 
       <div>
@@ -59,7 +95,8 @@ export function RequestForm({ services, initialService }: { services: Service[];
         <input
           id="phone"
           name="phone"
-          defaultValue={v.phone}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
           type="tel"
           inputMode="tel"
           required
@@ -180,7 +217,7 @@ export function RequestForm({ services, initialService }: { services: Service[];
               required
               minLength={3}
               maxLength={200}
-              placeholder="e.g. Tuition fees, campus event, community project"
+              placeholder="e.g. Final-year project, campus tech week, university event"
               className="input"
             />
           </div>
