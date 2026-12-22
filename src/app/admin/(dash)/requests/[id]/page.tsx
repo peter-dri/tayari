@@ -40,19 +40,9 @@ function getStatusUpdate(opts: {
   mpesaCode: string | null;
   hasPayMsg: boolean;
 }): { label: string; message: string } | null {
-  const { status, firstName, staffName, servicePart, ref, agreedAmount, mpesaCode, hasPayMsg } = opts;
+  const { status, firstName, servicePart, ref, agreedAmount, mpesaCode, hasPayMsg } = opts;
   const trackLine = `Track your progress: ${trackUrl(ref)}`;
   switch (status) {
-    case "contacted":
-      return {
-        label: "Send contacted update",
-        message: [
-          `Hello ${firstName},`,
-          `This is ${staffName} from Tayari regarding your ${servicePart}request (Ref: ${ref}).`,
-          `We have reviewed your details and are ready to discuss the next steps with you. Let us know when you're free to chat.`,
-          trackLine,
-        ].join("\n\n"),
-      };
     case "agreed":
       if (hasPayMsg) return null;
       return {
@@ -60,32 +50,22 @@ function getStatusUpdate(opts: {
         message: [
           `Hello ${firstName},`,
           `Thank you for confirming your ${servicePart}request (Ref: ${ref}).${agreedAmount != null ? ` As agreed, the fee is KES ${Number(agreedAmount).toLocaleString("en-KE")}.` : ""}`,
-          `We will share the M-Pesa payment details shortly so we can get started.`,
+          `We will share the M-Pesa deposit link shortly so we can get started.`,
           trackLine,
         ].join("\n\n"),
       };
-    case "paid": {
+    case "in_progress": {
       const codeNote = mpesaCode && mpesaCode.toUpperCase() !== ref.toUpperCase() ? ` (Code: ${mpesaCode})` : "";
-      return {
-        label: "Send payment confirmation",
-        message: [
-          `Hello ${firstName},`,
-          `We have received your M-Pesa payment${codeNote} for your ${servicePart}request (Ref: ${ref}).`,
-          `Thank you — we are now moving ahead with your process.`,
-          trackLine,
-        ].join("\n\n"),
-      };
-    }
-    case "in_progress":
       return {
         label: "Send progress update",
         message: [
           `Hello ${firstName},`,
-          `Quick update on your ${servicePart}request (Ref: ${ref}): we are actively working on it and following up on the best options for you.`,
+          `Quick update on your ${servicePart}request (Ref: ${ref})${codeNote}: your request is now in progress and we are actively working on it.`,
           `We will update you as soon as there is progress.`,
           trackLine,
         ].join("\n\n"),
       };
+    }
     case "completed":
       return {
         label: "Send completion notice",
@@ -93,16 +73,6 @@ function getStatusUpdate(opts: {
           `Hello ${firstName},`,
           `Great news! Your ${servicePart}request (Ref: ${ref}) has been completed.`,
           `Thank you for trusting Tayari — feel free to reach out anytime if you need anything else.`,
-          trackLine,
-        ].join("\n\n"),
-      };
-    case "closed":
-      return {
-        label: "Send closed notice",
-        message: [
-          `Hello ${firstName},`,
-          `Your ${servicePart}request (Ref: ${ref}) has now been closed.`,
-          `Thank you for reaching out to Tayari — feel free to message us anytime if you need help in the future.`,
           trackLine,
         ].join("\n\n"),
       };
@@ -200,15 +170,9 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   });
 
   const quickNext: { status: string; label: string } | null =
-    r.status === "new"
-      ? { status: "contacted", label: "Mark contacted" }
-      : r.status === "paid"
-        ? { status: "in_progress", label: "Start work (In progress)" }
-        : r.status === "in_progress"
-          ? { status: "completed", label: "Mark completed" }
-          : r.status === "completed"
-            ? { status: "closed", label: "Close request" }
-            : null;
+    r.status === "in_progress"
+      ? { status: "completed", label: "Mark completed" }
+      : null;
 
   return (
     <div className="space-y-4">

@@ -12,7 +12,7 @@ export default function AdminHome({ searchParams }: PageProps<"/admin">) {
   );
 }
 
-const OPEN = ["new", "contacted", "agreed", "paid", "in_progress"];
+const OPEN = ["new", "agreed", "in_progress"];
 
 function getPaymentChip(
   r: { status: string; agreed_amount: number | null; deposit_amount: number | null },

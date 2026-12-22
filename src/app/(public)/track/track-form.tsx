@@ -8,9 +8,7 @@ import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 
 const PROGRESS_STAGES = [
   { value: "new", label: "New" },
-  { value: "contacted", label: "Contacted" },
-  { value: "agreed", label: "Agreed" },
-  { value: "paid", label: "Paid" },
+  { value: "agreed", label: "Deposit" },
   { value: "in_progress", label: "Working" },
   { value: "completed", label: "Done" },
 ] as const;
@@ -20,7 +18,9 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
   const [refCode, setRefCode] = useState(initialRef);
   const [phone, setPhone] = useState("");
   const r = state?.result;
-  const stageIdx = r ? PROGRESS_STAGES.findIndex((s) => s.value === r.status) : -1;
+  const stageIdx = r
+    ? PROGRESS_STAGES.findIndex((s) => s.value === (r.status === "paid" ? "in_progress" : r.status))
+    : -1;
   const rejectionInfo = r ? rejectionReasonInfo(r.rejection_reason) : undefined;
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
 
           {stageIdx >= 0 && (
             <div className="pt-1">
-              <div className="grid grid-cols-6 gap-1.5">
+              <div className="grid grid-cols-4 gap-2">
                 {PROGRESS_STAGES.map((stage, i) => (
                   <div key={stage.value} className="space-y-1.5">
                     <div

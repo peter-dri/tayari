@@ -21,8 +21,8 @@ type Props = {
 export function UpdateForm(p: Props) {
   const [state, action, pending] = useActionState<AdminState, FormData>(updateRequest.bind(null, p.id), undefined);
   const [status, setStatus] = useState(p.status);
-  const showAmount = status === "agreed" || status === "paid" || status === "in_progress" || status === "completed";
-  const showMpesa = status === "paid" || status === "in_progress" || status === "completed";
+  const showAmount = status === "agreed" || status === "in_progress" || status === "completed";
+  const showMpesa = status === "in_progress" || status === "completed";
 
   return (
     <form action={action} className="card space-y-4">
@@ -80,7 +80,7 @@ export function UpdateForm(p: Props) {
           <div>
             <label htmlFor="mpesa_code" className="label">
               Payment ref / M-Pesa code{" "}
-              {status === "paid" && (
+              {status === "in_progress" && (
                 <span className="font-normal text-slate-400">(defaults to Ref {p.refCode})</span>
               )}
             </label>

@@ -64,9 +64,9 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
   }
 
   if (status === "agreed" && agreedAmount === null)
-    return { error: "Enter the agreed amount before marking as agreed." };
-  if (status === "paid" && !mpesaCode) {
-    // Allow confirming payment by the request's own reference number.
+    return { error: "Enter the agreed amount before moving to Awaiting deposit." };
+  if (status === "in_progress" && !mpesaCode) {
+    // Allow confirming deposit payment using the request's own reference number.
     mpesaCode = before.ref;
   }
 
@@ -138,7 +138,7 @@ export async function verifyPayheroPayment(ref: string): Promise<void> {
   refresh();
 }
 
-const ALLOWED_QUICK_TRANSITIONS = new Set(["contacted", "in_progress", "completed", "closed"]);
+const ALLOWED_QUICK_TRANSITIONS = new Set(["in_progress", "completed"]);
 
 export async function advanceStatus(id: string, nextStatus: string): Promise<void> {
   const { supabase, user } = await requireStaff();

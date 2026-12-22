@@ -28,13 +28,10 @@ export type Service = {
 
 export const STATUSES = [
   { value: "new", label: "New", client: "Received — we will reach out shortly" },
-  { value: "contacted", label: "Contacted", client: "We have contacted you" },
-  { value: "agreed", label: "Agreed", client: "Agreed — awaiting payment" },
-  { value: "paid", label: "Paid", client: "Payment received" },
-  { value: "in_progress", label: "In progress", client: "We are working on it" },
+  { value: "agreed", label: "Awaiting deposit", client: "Awaiting deposit payment" },
+  { value: "in_progress", label: "In progress", client: "Deposit paid — we are working on it" },
   { value: "completed", label: "Completed", client: "Completed" },
   { value: "rejected", label: "Rejected", client: "Request declined" },
-  { value: "closed", label: "Closed", client: "Closed" },
 ] as const;
 
 export type Status = (typeof STATUSES)[number]["value"];

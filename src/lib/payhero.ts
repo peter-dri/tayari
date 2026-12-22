@@ -139,14 +139,14 @@ export async function markAttemptPaid(attemptId: string, mpesaCode: string): Pro
 
   const shouldAdvance =
     req.status === "agreed" || req.status === "new" || req.status === "contacted";
-  const label = shouldAdvance ? "payment" : "balance payment";
+  const label = shouldAdvance ? "deposit payment" : "balance payment";
 
   await supabase
     .from("requests")
     .update({
       mpesa_code: cleanCode,
       paid_at: req.paid_at ?? new Date().toISOString(),
-      ...(shouldAdvance ? { status: "paid" } : {}),
+      ...(shouldAdvance ? { status: "in_progress" } : {}),
     })
     .eq("id", updated.request_id);
 
