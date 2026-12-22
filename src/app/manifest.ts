@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Attachments, internships, partners, sponsors and clients — we coordinate the process for you.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f8faf9",
-    theme_color: "#047857",
+    background_color: "#f8fafc",
+    theme_color: "#0b3a9c",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

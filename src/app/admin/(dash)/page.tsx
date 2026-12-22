@@ -6,7 +6,7 @@ import { StatusBadge } from "./status-badge";
 
 export default function AdminHome({ searchParams }: PageProps<"/admin">) {
   return (
-    <Suspense fallback={<p className="text-slate-500">Loading requests…</p>}>
+    <Suspense fallback={<p className="text-sm text-slate-500">Loading requests…</p>}>
       <RequestList searchParams={searchParams} />
     </Suspense>
   );
@@ -68,8 +68,10 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
           <Link
             key={t.value}
             href={tabHref(t.value)}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ${
-              filter === t.value ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"
+            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+              filter === t.value
+                ? "bg-brand-600 text-white shadow-sm shadow-brand-600/20"
+                : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
             {t.label}
@@ -77,9 +79,9 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
         ))}
       </div>
 
-      {error && <p className="mt-4 text-red-600">Could not load requests.</p>}
+      {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">Could not load requests.</p>}
       {rows?.length === 0 && (
-        <p className="mt-8 text-center text-slate-500">
+        <p className="mt-10 text-center text-sm text-slate-500">
           {q ? `No requests matching "${q}".` : "No requests here yet."}
         </p>
       )}
@@ -89,19 +91,25 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
           const assignee = (r.staff as unknown as { full_name: string } | null)?.full_name;
           return (
             <li key={r.id}>
-              <Link href={`/admin/requests/${r.id}`} className="card block hover:border-brand-600">
+              <Link href={`/admin/requests/${r.id}`} className="card-hover block">
                 <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold">{r.full_name}</p>
-                    <p className="text-sm text-slate-600">
-                      {getService(r.service)?.name ?? r.service} · <span className="font-mono">{r.ref}</span>
-                    </p>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-slate-900">{r.full_name}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                      <span>{getService(r.service)?.name ?? r.service}</span>
+                      <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
+                        {r.ref}
+                      </span>
+                    </div>
                   </div>
                   <StatusBadge status={r.status} label={statusInfo(r.status).label} />
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
-                  {new Date(r.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}
-                  {assignee ? ` · ${assignee}` : " · Unassigned"}
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                  <span>{r.phone}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{new Date(r.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{assignee ?? "Unassigned"}</span>
                 </p>
               </Link>
             </li>

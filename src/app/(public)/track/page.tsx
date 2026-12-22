@@ -4,14 +4,26 @@ import { useActionState } from "react";
 import { trackRequest, type TrackState } from "./actions";
 import { getService, statusInfo } from "@/lib/services";
 
+const PROGRESS_STAGES = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "agreed", label: "Agreed" },
+  { value: "paid", label: "Paid" },
+  { value: "in_progress", label: "Working" },
+  { value: "completed", label: "Done" },
+] as const;
+
 export default function TrackPage() {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackRequest, undefined);
   const r = state?.result;
+  const stageIdx = r ? PROGRESS_STAGES.findIndex((s) => s.value === r.status) : -1;
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
-      <h1 className="text-3xl font-bold">Track your request</h1>
-      <p className="mt-2 text-slate-600">Use the reference number you got after submitting.</p>
+    <div className="mx-auto max-w-xl px-4 py-10 sm:py-12">
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900">Track your request</h1>
+      <p className="mt-1.5 text-slate-600">
+        Enter your reference number and phone to see the latest update.
+      </p>
 
       <form action={action} className="card mt-6 space-y-4">
         <div>
@@ -19,7 +31,7 @@ export default function TrackPage() {
           <input id="ref" name="ref" required maxLength={12} className="input font-mono uppercase" placeholder="e.g. A1B2C3" />
         </div>
         <div>
-          <label htmlFor="phone" className="label">Phone number you used</label>
+          <label htmlFor="phone" className="label">Phone number</label>
           <input id="phone" name="phone" type="tel" inputMode="tel" required className="input" placeholder="07XX XXX XXX" />
         </div>
         {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
@@ -29,13 +41,49 @@ export default function TrackPage() {
       </form>
 
       {r && (
-        <div className="card mt-6">
-          <p className="text-sm text-slate-500">Reference <span className="font-mono font-semibold text-slate-800">{r.ref}</span></p>
-          <p className="mt-1 text-lg font-semibold">{getService(r.service)?.name ?? r.service}</p>
-          <p className="mt-3 inline-block rounded-full bg-brand-100 px-3 py-1 text-sm font-semibold text-brand-700">
-            {statusInfo(r.status).client}
+        <div className="card mt-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                {getService(r.service)?.name ?? r.service}
+              </p>
+              <p className="mt-0.5 font-mono text-lg font-bold tracking-wider text-brand-700">{r.ref}</p>
+            </div>
+            <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
+              r.status === "closed"
+                ? "bg-slate-100 text-slate-700 ring-slate-200"
+                : "bg-brand-50 text-brand-700 ring-brand-200"
+            }`}>
+              {statusInfo(r.status).client}
+            </span>
+          </div>
+
+          {stageIdx >= 0 && (
+            <div className="pt-1">
+              <div className="grid grid-cols-6 gap-1.5">
+                {PROGRESS_STAGES.map((stage, i) => (
+                  <div key={stage.value} className="space-y-1.5">
+                    <div
+                      className={`h-1.5 rounded-full transition ${
+                        i <= stageIdx ? "bg-gradient-to-r from-brand-600 to-accent" : "bg-slate-200"
+                      }`}
+                    />
+                    <p
+                      className={`truncate text-center text-[11px] font-medium ${
+                        i <= stageIdx ? "text-brand-700" : "text-slate-400"
+                      }`}
+                    >
+                      {stage.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+            Submitted {new Date(r.created_at).toLocaleDateString("en-KE", { dateStyle: "medium" })}
           </p>
-          <p className="mt-3 text-xs text-slate-500">Submitted {new Date(r.created_at).toLocaleDateString("en-KE")}</p>
         </div>
       )}
     </div>

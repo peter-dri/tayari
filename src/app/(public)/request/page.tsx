@@ -6,11 +6,9 @@ export const metadata: Metadata = { title: "Make a request" };
 
 export default function RequestPage({ searchParams }: PageProps<"/request">) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
-      <h1 className="text-3xl font-bold">Make a request</h1>
-      <p className="mt-2 text-slate-600">
-        Tell us what you need. After you submit, continue the conversation with us on WhatsApp.
-      </p>
+    <div className="mx-auto max-w-xl px-4 py-10 sm:py-12">
+      <h1 className="text-3xl font-bold tracking-tight text-slate-900">Make a request</h1>
+      <p className="mt-1.5 text-slate-600">Takes two minutes. We&apos;ll follow up on WhatsApp.</p>
       <div className="mt-6">
         <Suspense fallback={<div className="card h-96 animate-pulse" />}>
           <FormWithService searchParams={searchParams} />

@@ -37,7 +37,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   const service = getService(r.service);
   const firstName = r.full_name.split(" ")[0];
   const clientWa = toInternational(r.phone);
-  const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${service?.name ?? ""} request (Ref ${r.ref}).`;
+  const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${service ? `${service.name} ` : ""}request (Ref ${r.ref}).`;
   const payMsg =
     r.agreed_amount != null && MPESA_TILL
       ? `Hello ${firstName}, as agreed, please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods, Till Number ${MPESA_TILL} (${MPESA_NAME}). Then send us the M-Pesa confirmation message. Ref: ${r.ref}.`
@@ -45,32 +45,39 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
 
   return (
     <div className="space-y-4">
-      <Link href="/admin" className="text-sm text-brand-600 hover:underline">← All requests</Link>
+      <Link href="/admin" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline">
+        <span aria-hidden="true">←</span> All requests
+      </Link>
 
       <div className="card">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold">{r.full_name}</h1>
-            <p className="text-sm text-slate-600">
-              {service?.name ?? r.service} · <span className="font-mono">{r.ref}</span>
-            </p>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900">{r.full_name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <span>{service?.name ?? r.service}</span>
+              <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
+                {r.ref}
+              </span>
+            </div>
           </div>
           <StatusBadge status={r.status} label={statusInfo(r.status).label} />
         </div>
 
-        <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-slate-500">Phone</dt><dd><a href={`tel:${r.phone}`} className="font-medium text-brand-700">{r.phone}</a></dd></div>
-          <div><dt className="text-slate-500">Email</dt><dd>{r.email ? <a href={`mailto:${r.email}`} className="font-medium text-brand-700">{r.email}</a> : "—"}</dd></div>
-          <div><dt className="text-slate-500">Location</dt><dd>{r.location ?? "—"}</dd></div>
-          <div><dt className="text-slate-500">Submitted</dt><dd>{new Date(r.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+        <dl className="mt-5 grid grid-cols-1 gap-3 rounded-xl bg-slate-50/80 p-3.5 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs font-medium text-slate-500">Phone</dt><dd className="mt-0.5"><a href={`tel:${r.phone}`} className="font-medium text-brand-600 hover:underline">{r.phone}</a></dd></div>
+          <div><dt className="text-xs font-medium text-slate-500">Email</dt><dd className="mt-0.5">{r.email ? <a href={`mailto:${r.email}`} className="font-medium text-brand-600 hover:underline">{r.email}</a> : "—"}</dd></div>
+          <div><dt className="text-xs font-medium text-slate-500">Location</dt><dd className="mt-0.5 text-slate-800">{r.location ?? "—"}</dd></div>
+          <div><dt className="text-xs font-medium text-slate-500">Submitted</dt><dd className="mt-0.5 text-slate-800">{new Date(r.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
         </dl>
 
-        <div className="mt-4">
-          <p className="text-sm text-slate-500">Details</p>
-          <p className="mt-1 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-sm">{r.details}</p>
+        <div className="mt-5">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Details</p>
+          <p className="mt-1.5 whitespace-pre-wrap rounded-xl border border-slate-200/70 bg-slate-50/50 p-3.5 text-sm leading-relaxed text-slate-800">
+            {r.details}
+          </p>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <a href={whatsappLink(clientWa, greet)} target="_blank" rel="noreferrer" className="btn-whatsapp">
             Chat on WhatsApp
           </a>
@@ -93,12 +100,12 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       />
 
       <div className="card">
-        <h2 className="font-semibold">Notes & activity</h2>
+        <h2 className="font-semibold text-slate-900">Notes &amp; activity</h2>
         <NoteForm id={r.id} />
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-5 space-y-3">
           {notes?.map((n) => (
-            <li key={n.id} className="border-l-2 border-slate-200 pl-3 text-sm">
-              <p className="whitespace-pre-wrap">{n.body}</p>
+            <li key={n.id} className="border-l-2 border-brand-200 pl-3.5 text-sm">
+              <p className="whitespace-pre-wrap text-slate-800">{n.body}</p>
               <p className="mt-0.5 text-xs text-slate-500">
                 {(n.author as unknown as { full_name: string } | null)?.full_name ?? "—"} ·{" "}
                 {new Date(n.created_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}

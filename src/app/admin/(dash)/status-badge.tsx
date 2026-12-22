@@ -1,16 +1,16 @@
 const COLORS: Record<string, string> = {
-  new: "bg-blue-100 text-blue-800",
-  contacted: "bg-violet-100 text-violet-800",
-  agreed: "bg-amber-100 text-amber-800",
-  paid: "bg-emerald-100 text-emerald-800",
-  in_progress: "bg-cyan-100 text-cyan-800",
-  completed: "bg-green-100 text-green-800",
-  closed: "bg-slate-200 text-slate-700",
+  new: "bg-sky-50 text-sky-800 ring-sky-200",
+  contacted: "bg-indigo-50 text-indigo-800 ring-indigo-200",
+  agreed: "bg-amber-50 text-amber-800 ring-amber-200",
+  paid: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  in_progress: "bg-cyan-50 text-cyan-800 ring-cyan-200",
+  completed: "bg-green-50 text-green-800 ring-green-200",
+  closed: "bg-slate-100 text-slate-700 ring-slate-200",
 };
 
 export function StatusBadge({ status, label }: { status: string; label: string }) {
   return (
-    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${COLORS[status] ?? COLORS.closed}`}>
+    <span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${COLORS[status] ?? COLORS.closed}`}>
       {label}
     </span>
   );

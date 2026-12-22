@@ -24,12 +24,16 @@ async function Sent({ searchParams }: { searchParams: PageProps<"/request/sent">
 
   return (
     <div className="card text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-2xl text-brand-700">✓</div>
-      <h1 className="mt-4 text-2xl font-bold">Request received</h1>
-      <p className="mt-2 text-slate-600">Your reference number is</p>
-      <p className="mt-1 font-mono text-3xl font-bold tracking-widest text-brand-700">{ref}</p>
-      <p className="mt-4 text-slate-600">
-        Next step: send us a message so we can talk about your request. WhatsApp is the fastest way to reach us.
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-accent text-2xl font-bold text-white shadow-sm shadow-brand-600/20">
+        ✓
+      </div>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">Request received</h1>
+      <p className="mt-2 text-sm text-slate-500">Reference number</p>
+      <p className="mx-auto mt-1.5 inline-block rounded-xl bg-brand-50 px-5 py-2.5 font-mono text-3xl font-bold tracking-widest text-brand-700 ring-1 ring-brand-100">
+        {ref}
+      </p>
+      <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-slate-600">
+        Message us on WhatsApp with your reference so we can get started.
       </p>
 
       <div className="mt-6 flex flex-col gap-3">
@@ -44,7 +48,7 @@ async function Sent({ searchParams }: { searchParams: PageProps<"/request/sent">
             Email us instead
           </a>
         )}
-        <Link href="/track" className="text-sm font-medium text-brand-600 hover:underline">
+        <Link href="/track" className="mt-1 text-sm font-medium text-brand-600 hover:underline">
           Track your request later
         </Link>
       </div>

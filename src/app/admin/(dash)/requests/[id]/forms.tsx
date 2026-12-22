@@ -21,7 +21,7 @@ export function UpdateForm(p: Props) {
 
   return (
     <form key={key} action={action} className="card space-y-4">
-      <h2 className="font-semibold">Update</h2>
+      <h2 className="font-semibold text-slate-900">Update</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="status" className="label">Status</label>
@@ -47,7 +47,7 @@ export function UpdateForm(p: Props) {
         </div>
       </div>
       {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-brand-700">{state.ok}</p>}
+      {state?.ok && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700">{state.ok}</p>}
       <button type="submit" disabled={pending} className="btn-primary w-full sm:w-auto">
         {pending ? "Saving…" : "Save changes"}
       </button>

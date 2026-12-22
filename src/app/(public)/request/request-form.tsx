@@ -31,10 +31,10 @@ export function RequestForm({ initialService }: { initialService?: string }) {
       </div>
 
       {selected?.disclaimer && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 p-4 text-sm text-amber-900">
           <p>{selected.disclaimer}</p>
-          <label className="mt-3 flex items-start gap-2 font-medium">
-            <input type="checkbox" name="passport_ack" required className="mt-1 h-4 w-4" />
+          <label className="mt-3 flex items-start gap-2.5 font-medium">
+            <input type="checkbox" name="passport_ack" required className="mt-0.5 h-4 w-4 accent-brand-600" />
             I have already applied for my passport myself.
           </label>
         </div>
@@ -60,14 +60,16 @@ export function RequestForm({ initialService }: { initialService?: string }) {
         />
       </div>
 
-      <div>
-        <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
-        <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
-      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
+          <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
+        </div>
 
-      <div>
-        <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
-        <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
+        <div>
+          <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
+          <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
+        </div>
       </div>
 
       <div>
@@ -96,7 +98,7 @@ export function RequestForm({ initialService }: { initialService?: string }) {
         {pending ? "Sending…" : "Submit request"}
       </button>
       <p className="text-center text-xs text-slate-500">
-        Submitting is free. You only pay after we talk and agree on how we will help.
+        Free to submit. You only pay after we agree on the plan.
       </p>
     </form>
   );
