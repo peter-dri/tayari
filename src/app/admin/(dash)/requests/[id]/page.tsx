@@ -18,6 +18,8 @@ export default function RequestDetailPage({ params }: PageProps<"/admin/requests
 const MPESA_TILL = process.env.MPESA_TILL_NUMBER ?? "";
 const MPESA_NAME = process.env.MPESA_ACCOUNT_NAME ?? "Tayari";
 
+const trackUrl = (ref: string) => `https://www.tayari.tech/track?ref=${encodeURIComponent(ref)}`;
+
 function formatSentence(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return "";
@@ -36,6 +38,7 @@ function getStatusUpdate(opts: {
   hasPayMsg: boolean;
 }): { label: string; message: string } | null {
   const { status, firstName, staffName, servicePart, ref, agreedAmount, mpesaCode, hasPayMsg } = opts;
+  const trackLine = `Track your progress: ${trackUrl(ref)}`;
   switch (status) {
     case "contacted":
       return {
@@ -44,6 +47,7 @@ function getStatusUpdate(opts: {
           `Hello ${firstName},`,
           `This is ${staffName} from Tayari regarding your ${servicePart}request (Ref: ${ref}).`,
           `We have reviewed your details and are ready to discuss the next steps with you. Let us know when you're free to chat.`,
+          trackLine,
         ].join("\n\n"),
       };
     case "agreed":
@@ -54,6 +58,7 @@ function getStatusUpdate(opts: {
           `Hello ${firstName},`,
           `Thank you for confirming your ${servicePart}request (Ref: ${ref}).${agreedAmount != null ? ` As agreed, the fee is KES ${Number(agreedAmount).toLocaleString("en-KE")}.` : ""}`,
           `We will share the M-Pesa payment details shortly so we can get started.`,
+          trackLine,
         ].join("\n\n"),
       };
     case "paid":
@@ -62,7 +67,8 @@ function getStatusUpdate(opts: {
         message: [
           `Hello ${firstName},`,
           `We have received your M-Pesa payment${mpesaCode ? ` (Code: ${mpesaCode})` : ""} for your ${servicePart}request (Ref: ${ref}).`,
-          `Thank you — we are now moving ahead with your process. You can track progress anytime at https://tayari.tech/track.`,
+          `Thank you — we are now moving ahead with your process.`,
+          trackLine,
         ].join("\n\n"),
       };
     case "in_progress":
@@ -71,7 +77,8 @@ function getStatusUpdate(opts: {
         message: [
           `Hello ${firstName},`,
           `Quick update on your ${servicePart}request (Ref: ${ref}): we are actively working on it and following up on the best options for you.`,
-          `We will update you as soon as there is progress, or you can check anytime at https://tayari.tech/track.`,
+          `We will update you as soon as there is progress.`,
+          trackLine,
         ].join("\n\n"),
       };
     case "completed":
@@ -81,6 +88,7 @@ function getStatusUpdate(opts: {
           `Hello ${firstName},`,
           `Great news! Your ${servicePart}request (Ref: ${ref}) has been completed.`,
           `Thank you for trusting Tayari — feel free to reach out anytime if you need anything else.`,
+          trackLine,
         ].join("\n\n"),
       };
     case "closed":
@@ -90,6 +98,7 @@ function getStatusUpdate(opts: {
           `Hello ${firstName},`,
           `Your ${servicePart}request (Ref: ${ref}) has now been closed.`,
           `Thank you for reaching out to Tayari — feel free to message us anytime if you need help in the future.`,
+          trackLine,
         ].join("\n\n"),
       };
     default:
@@ -118,9 +127,11 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   const servicePart = serviceName ? `${serviceName} ` : "";
   const firstName = r.full_name.split(" ")[0];
   const clientWa = toInternational(r.phone);
+  const trackLine = `Track your progress: ${trackUrl(r.ref)}`;
   const greet = [
     `Hello ${firstName},`,
     `This is ${user.name} from Tayari regarding your ${servicePart}request (Ref: ${r.ref}).`,
+    trackLine,
   ].join("\n\n");
   const rejectionInfo = rejectionReasonInfo(r.rejection_reason);
   const formattedNote = r.rejection_note ? formatSentence(r.rejection_note) : "";
@@ -133,6 +144,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
             ? `Reason: ${formattedNote}`
             : `Reason: ${rejectionInfo?.client ?? "We are unable to proceed with this request at this time."}${formattedNote ? `\nDetails: ${formattedNote}` : ""}`,
           `Please reply here if you have any questions or would like to follow up.`,
+          trackLine,
         ].join("\n\n")
       : null;
   const payMsg =
@@ -141,6 +153,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           `Hello ${firstName},`,
           `As agreed for your ${servicePart}request (Ref: ${r.ref}), please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods:\nTill Number: ${MPESA_TILL} (${MPESA_NAME})`,
           `Once paid, please send us the M-Pesa confirmation message here.`,
+          trackLine,
         ].join("\n\n")
       : null;
   const statusUpdate = getStatusUpdate({
