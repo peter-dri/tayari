@@ -1,5 +1,6 @@
 import "server-only";
 import { adminClient } from "./supabase/server";
+import { notifyPaymentReceived } from "./notify";
 
 const PAYHERO_BASE = "https://backend.payhero.co.ke/api/v2";
 
@@ -131,7 +132,7 @@ export async function markAttemptPaid(attemptId: string, mpesaCode: string): Pro
 
   const { data: req } = await supabase
     .from("requests")
-    .select("status, paid_at, agreed_amount, deposit_amount")
+    .select("ref, full_name, status, paid_at, agreed_amount, deposit_amount")
     .eq("id", updated.request_id)
     .maybeSingle();
 
@@ -154,6 +155,15 @@ export async function markAttemptPaid(attemptId: string, mpesaCode: string): Pro
     request_id: updated.request_id,
     author_id: null,
     body: `M-Pesa ${label} received via PayHero: KES ${Number(updated.amount).toLocaleString("en-KE")} (Code: ${cleanCode})`,
+  });
+
+  await notifyPaymentReceived({
+    requestId: updated.request_id,
+    ref: req.ref,
+    fullName: req.full_name,
+    amount: Number(updated.amount),
+    label,
+    mpesaCode: cleanCode,
   });
 }
 

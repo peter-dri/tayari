@@ -4,6 +4,7 @@ import { adminClient, publicClient } from "@/lib/supabase/server";
 import { getPaymentSummary, syncQueuedPaymentByRef } from "@/lib/payhero";
 import { getServiceBySlug } from "@/lib/services-db";
 import { CANCELLATION_FEE_PERCENT, calculateRefund } from "@/lib/services";
+import { notifyRequestCancelled } from "@/lib/notify";
 
 const PAYABLE_STATUSES = new Set(["agreed", "paid", "in_progress", "completed"]);
 const CANCELLABLE_STATUSES = new Set(["new", "agreed", "paid", "in_progress"]);
@@ -149,6 +150,15 @@ export async function cancelRequest(_prev: CancelState, fd: FormData): Promise<C
     request_id: reqRow.id,
     author_id: null,
     body: `Cancelled by client${reason ? `: ${reason}` : ""}${feeNote}`,
+  });
+
+  await notifyRequestCancelled({
+    requestId: reqRow.id,
+    ref: verified.ref,
+    reason,
+    totalPaid,
+    refundable,
+    nonRefundable,
   });
 
   const updated = await buildTrackResult(ref, phone);

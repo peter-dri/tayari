@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { publicClient } from "@/lib/supabase/server";
 import { getServiceBySlug } from "@/lib/services-db";
+import { notifyNewRequest } from "@/lib/notify";
 
 export type FormState = { error?: string; values?: Record<string, string> } | undefined;
 
@@ -133,6 +134,15 @@ export async function submitRequest(_prev: FormState, fd: FormData): Promise<For
     console.error("submit_request failed", error);
     return fail("Something went wrong saving your request. Please try again.");
   }
+
+  await notifyNewRequest({
+    ref: String(ref),
+    serviceName: svc.name,
+    fullName,
+    phone,
+    location: finalLocation,
+    details,
+  });
 
   redirect(`/request/sent?ref=${encodeURIComponent(ref)}&service=${service}`);
 }
