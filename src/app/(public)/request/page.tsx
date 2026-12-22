@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getActiveServices } from "@/lib/services-db";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = { title: "Make a request" };
@@ -19,6 +20,6 @@ export default function RequestPage({ searchParams }: PageProps<"/request">) {
 }
 
 async function FormWithService({ searchParams }: { searchParams: PageProps<"/request">["searchParams"] }) {
-  const { service } = await searchParams;
-  return <RequestForm initialService={typeof service === "string" ? service : undefined} />;
+  const [{ service }, services] = await Promise.all([searchParams, getActiveServices()]);
+  return <RequestForm services={services} initialService={typeof service === "string" ? service : undefined} />;
 }

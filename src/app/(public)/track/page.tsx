@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { trackRequest, type TrackState } from "./actions";
-import { getService, statusInfo } from "@/lib/services";
+import { statusInfo } from "@/lib/services";
 
 const PROGRESS_STAGES = [
   { value: "new", label: "New" },
@@ -45,7 +45,7 @@ export default function TrackPage() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                {getService(r.service)?.name ?? r.service}
+                {r.service_name}
               </p>
               <p className="mt-0.5 font-mono text-lg font-bold tracking-wider text-brand-700">{r.ref}</p>
             </div>

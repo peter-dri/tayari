@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { staffClient } from "@/lib/supabase/server";
-import { STATUSES, statusInfo } from "@/lib/services";
+import { SERVICE_ICONS, STATUSES, statusInfo } from "@/lib/services";
 
 export type AdminState = { error?: string; ok?: string } | undefined;
 
@@ -79,4 +79,125 @@ export async function addNote(id: string, _prev: AdminState, fd: FormData): Prom
   if (error) return { error: "Could not add note." };
   refresh();
   return { ok: "Note added." };
+}
+
+// ---------- Services management ----------
+
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,49}$/;
+const VALID_ICONS = new Set<string>(SERVICE_ICONS.map((i) => i.value));
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50);
+}
+
+function readServiceFields(fd: FormData) {
+  const name = String(fd.get("name") ?? "").trim();
+  const who = String(fd.get("who") ?? "").trim();
+  const description = String(fd.get("description") ?? "").trim();
+  const placeholder = String(fd.get("placeholder") ?? "").trim() || "Describe what you need help with…";
+  const disclaimer = String(fd.get("disclaimer") ?? "").trim() || null;
+  const ackLabel = String(fd.get("ack_label") ?? "").trim() || null;
+  const iconRaw = String(fd.get("icon") ?? "other");
+  const icon = VALID_ICONS.has(iconRaw) ? iconRaw : "other";
+  const sortRaw = String(fd.get("sort_order") ?? "100").trim();
+  const sortOrder = sortRaw === "" ? 100 : Number(sortRaw);
+
+  if (name.length < 2 || name.length > 80) return { error: "Name must be between 2 and 80 characters." };
+  if (who.length > 80) return { error: "Audience must be 80 characters or fewer." };
+  if (description.length < 2 || description.length > 300)
+    return { error: "Description must be between 2 and 300 characters." };
+  if (placeholder.length > 300) return { error: "Placeholder must be 300 characters or fewer." };
+  if (disclaimer && disclaimer.length > 500) return { error: "Disclaimer must be 500 characters or fewer." };
+  if (ackLabel && ackLabel.length > 200) return { error: "Confirmation label must be 200 characters or fewer." };
+  if (!Number.isInteger(sortOrder)) return { error: "Order must be a whole number." };
+
+  return {
+    data: {
+      name,
+      who,
+      description,
+      placeholder,
+      disclaimer,
+      ack_label: ackLabel,
+      icon,
+      sort_order: sortOrder,
+    },
+  };
+}
+
+export async function createService(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  const { supabase } = await requireStaff();
+  const parsed = readServiceFields(fd);
+  if (parsed.error || !parsed.data) return { error: parsed.error };
+
+  const slugRaw = String(fd.get("slug") ?? "").trim();
+  const slug = slugify(slugRaw || parsed.data.name);
+  if (!SLUG_RE.test(slug)) return { error: "Slug can only use lowercase letters, numbers, and hyphens." };
+
+  const { error } = await supabase.from("services").insert({
+    slug,
+    ...parsed.data,
+    active: true,
+  });
+
+  if (error) {
+    if (error.code === "23505") return { error: "A service with that slug already exists." };
+    console.error("createService failed", error);
+    return { error: "Could not add service." };
+  }
+
+  updateTag("services");
+  refresh();
+  return { ok: `Added "${parsed.data.name}".` };
+}
+
+export async function updateService(slug: string, _prev: AdminState, fd: FormData): Promise<AdminState> {
+  const { supabase } = await requireStaff();
+  const parsed = readServiceFields(fd);
+  if (parsed.error || !parsed.data) return { error: parsed.error };
+
+  const active = fd.get("active") === "on";
+  const { error } = await supabase
+    .from("services")
+    .update({ ...parsed.data, active })
+    .eq("slug", slug);
+
+  if (error) {
+    console.error("updateService failed", error);
+    return { error: "Could not save service." };
+  }
+
+  updateTag("services");
+  refresh();
+  return { ok: "Saved." };
+}
+
+export async function toggleService(slug: string, nextActive: boolean): Promise<void> {
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("services").update({ active: nextActive }).eq("slug", slug);
+  if (error) {
+    console.error("toggleService failed", error);
+    return;
+  }
+  updateTag("services");
+  refresh();
+}
+
+export async function deleteService(slug: string, _prev: AdminState, _fd: FormData): Promise<AdminState> {
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("services").delete().eq("slug", slug);
+  if (error) {
+    if (error.code === "23503") {
+      return { error: "This service already has requests. Hide it instead of deleting." };
+    }
+    console.error("deleteService failed", error);
+    return { error: "Could not delete service." };
+  }
+  updateTag("services");
+  refresh();
+  return { ok: "Deleted." };
 }

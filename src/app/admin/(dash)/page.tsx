@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { STATUSES, getService, statusInfo } from "@/lib/services";
+import { STATUSES, statusInfo } from "@/lib/services";
 import { StatusBadge } from "./status-badge";
 
 export default function AdminHome({ searchParams }: PageProps<"/admin">) {
@@ -33,7 +33,11 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
     query = query.or(`ref.ilike.%${safeQ}%,full_name.ilike.%${safeQ}%,phone.ilike.%${safeQ}%`);
   }
 
-  const { data: rows, error } = await query;
+  const [{ data: rows, error }, { data: svcRows }] = await Promise.all([
+    query,
+    supabase.from("services").select("slug, name"),
+  ]);
+  const serviceNames = new Map((svcRows ?? []).map((s) => [s.slug, s.name]));
 
   const tabs = [{ value: "open", label: "Open" }, ...STATUSES, { value: "all", label: "All" }];
   const tabHref = (statusValue: string) => {
@@ -96,7 +100,7 @@ async function RequestList({ searchParams }: { searchParams: PageProps<"/admin">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-slate-900">{r.full_name}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                      <span>{getService(r.service)?.name ?? r.service}</span>
+                      <span>{serviceNames.get(r.service) ?? r.service}</span>
                       <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
                         {r.ref}
                       </span>

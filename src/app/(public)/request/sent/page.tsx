@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getService } from "@/lib/services";
+import { getServiceBySlug } from "@/lib/services-db";
 import { CONTACT_EMAIL, WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 
 export const metadata: Metadata = { title: "Request received" };
@@ -19,7 +19,7 @@ export default function SentPage({ searchParams }: PageProps<"/request/sent">) {
 async function Sent({ searchParams }: { searchParams: PageProps<"/request/sent">["searchParams"] }) {
   const params = await searchParams;
   const ref = typeof params.ref === "string" ? params.ref.replace(/[^A-Z0-9]/gi, "").slice(0, 12) : "";
-  const service = getService(typeof params.service === "string" ? params.service : "");
+  const service = await getServiceBySlug(typeof params.service === "string" ? params.service : null);
   const message = `Hello Tayari, I have just submitted a request${service ? ` for ${service.name}` : ""}. My reference is ${ref}.`;
 
   return (

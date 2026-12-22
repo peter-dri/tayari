@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { submitRequest, type FormState } from "@/app/actions";
-import { SERVICES, getService } from "@/lib/services";
+import type { Service } from "@/lib/services";
 
-export function RequestForm({ initialService }: { initialService?: string }) {
+export function RequestForm({ services, initialService }: { services: Service[]; initialService?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitRequest, undefined);
-  const [service, setService] = useState(getService(initialService)?.slug ?? "");
-  const selected = getService(service);
+  const initialMatch = services.find((s) => s.slug === initialService);
+  const [service, setService] = useState(initialMatch?.slug ?? "");
+  const selected = services.find((s) => s.slug === service);
   const v = state?.values ?? {};
 
   return (
@@ -23,20 +24,22 @@ export function RequestForm({ initialService }: { initialService?: string }) {
           className="input"
         >
           <option value="" disabled>Choose a service…</option>
-          {SERVICES.map((s) => (
+          {services.map((s) => (
             <option key={s.slug} value={s.slug}>{s.name}</option>
           ))}
         </select>
         {selected && <p className="mt-2 text-sm text-slate-600">{selected.description}</p>}
       </div>
 
-      {selected?.disclaimer && (
+      {(selected?.disclaimer || selected?.ack_label) && (
         <div className="rounded-xl border border-amber-200/80 bg-amber-50/80 p-4 text-sm text-amber-900">
-          <p>{selected.disclaimer}</p>
-          <label className="mt-3 flex items-start gap-2.5 font-medium">
-            <input type="checkbox" name="passport_ack" required className="mt-0.5 h-4 w-4 accent-brand-600" />
-            I have already applied for my passport myself.
-          </label>
+          {selected.disclaimer && <p>{selected.disclaimer}</p>}
+          {selected.ack_label && (
+            <label className={`${selected.disclaimer ? "mt-3 " : ""}flex items-start gap-2.5 font-medium`}>
+              <input type="checkbox" name="passport_ack" required className="mt-0.5 h-4 w-4 accent-brand-600" />
+              {selected.ack_label}
+            </label>
+          )}
         </div>
       )}
 

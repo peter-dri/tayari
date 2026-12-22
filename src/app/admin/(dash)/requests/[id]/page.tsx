@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { getService, statusInfo } from "@/lib/services";
+import { statusInfo } from "@/lib/services";
 import { toInternational, whatsappLink } from "@/lib/contact";
 import { StatusBadge } from "../../status-badge";
 import { UpdateForm, NoteForm } from "./forms";
@@ -23,7 +23,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase, user } = await requireStaff();
 
-  const [{ data: r }, { data: notes }, { data: staff }] = await Promise.all([
+  const [{ data: r }, { data: notes }, { data: staff }, { data: svcRows }] = await Promise.all([
     supabase.from("requests").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("request_notes")
@@ -31,13 +31,14 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       .eq("request_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("staff").select("user_id, full_name").order("full_name"),
+    supabase.from("services").select("slug, name"),
   ]);
   if (!r) notFound();
 
-  const service = getService(r.service);
+  const serviceName = (svcRows ?? []).find((s) => s.slug === r.service)?.name;
   const firstName = r.full_name.split(" ")[0];
   const clientWa = toInternational(r.phone);
-  const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${service ? `${service.name} ` : ""}request (Ref ${r.ref}).`;
+  const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${serviceName ? `${serviceName} ` : ""}request (Ref ${r.ref}).`;
   const payMsg =
     r.agreed_amount != null && MPESA_TILL
       ? `Hello ${firstName}, as agreed, please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods, Till Number ${MPESA_TILL} (${MPESA_NAME}). Then send us the M-Pesa confirmation message. Ref: ${r.ref}.`
@@ -54,7 +55,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900">{r.full_name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-              <span>{service?.name ?? r.service}</span>
+              <span>{serviceName ?? r.service}</span>
               <span className="rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
                 {r.ref}
               </span>

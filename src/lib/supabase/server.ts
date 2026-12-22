@@ -8,7 +8,9 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
 /** Anonymous client for public actions (submit / track). No cookies. */
 export function publicClient() {
-  return createPlainClient(url, key, { auth: { persistSession: false } });
+  return createPlainClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 }
 
 /** Client acting as the logged-in staff member (reads auth cookies). */

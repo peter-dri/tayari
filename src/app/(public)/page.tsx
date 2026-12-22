@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { SERVICES } from "@/lib/services";
+import { getActiveServices } from "@/lib/services-db";
+import type { ServiceIconKey } from "@/lib/services";
 import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 
 const STEPS = [
@@ -9,9 +10,9 @@ const STEPS = [
   { num: "04", title: "We handle it", body: "We coordinate everything and keep you updated." },
 ];
 
-function ServiceIcon({ slug }: { slug: string }) {
+function ServiceIcon({ icon }: { icon: ServiceIconKey }) {
   const cls = "h-5 w-5";
-  switch (slug) {
+  switch (icon) {
     case "attachment":
       return (
         <svg className={cls} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -68,7 +69,9 @@ function ServiceIcon({ slug }: { slug: string }) {
   }
 }
 
-export default function Home() {
+export default async function Home() {
+  const services = await getActiveServices();
+
   return (
     <>
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-brand-50/50 to-slate-50">
@@ -114,7 +117,7 @@ export default function Home() {
           What do you need help with?
         </h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((s) => (
+          {services.map((s) => (
             <Link
               key={s.slug}
               href={`/request?service=${s.slug}`}
@@ -123,7 +126,7 @@ export default function Home() {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 transition group-hover:bg-brand-600 group-hover:text-white group-hover:ring-brand-600">
-                    <ServiceIcon slug={s.slug} />
+                    <ServiceIcon icon={s.icon} />
                   </span>
                   <span
                     aria-hidden="true"
@@ -137,10 +140,15 @@ export default function Home() {
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">{s.description}</p>
               </div>
-              <p className="text-xs font-medium text-brand-500">{s.who}</p>
+              {s.who && <p className="text-xs font-medium text-brand-500">{s.who}</p>}
             </Link>
           ))}
         </div>
+        {services.length === 0 && (
+          <p className="mt-4 text-sm text-slate-600">
+            Services are being updated. Contact us on WhatsApp.
+          </p>
+        )}
       </section>
 
       <section className="border-t border-slate-200/70 bg-white">

@@ -1,9 +1,13 @@
 "use server";
 
 import { publicClient } from "@/lib/supabase/server";
+import { getServiceBySlug } from "@/lib/services-db";
 
 export type TrackState =
-  | { error?: string; result?: { ref: string; service: string; status: string; created_at: string } }
+  | {
+      error?: string;
+      result?: { ref: string; service: string; service_name: string; status: string; created_at: string };
+    }
   | undefined;
 
 export async function trackRequest(_prev: TrackState, fd: FormData): Promise<TrackState> {
@@ -18,5 +22,6 @@ export async function trackRequest(_prev: TrackState, fd: FormData): Promise<Tra
   }
   const row = Array.isArray(data) ? data[0] : null;
   if (!row) return { error: "We couldn't find a request with that reference and phone number." };
-  return { result: row };
+  const svc = await getServiceBySlug(row.service);
+  return { result: { ...row, service_name: svc?.name ?? row.service } };
 }
