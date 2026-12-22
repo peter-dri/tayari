@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Tayari — Your process, handled.",
     short_name: "Tayari",
-    description: "Attachments, internships, partners, sponsors and clients — we coordinate the process for you.",
+    description: "Attachments, internships, sponsors and passport follow-up, coordinated for you.",
     start_url: "/",
     display: "standalone",
     background_color: "#f8fafc",

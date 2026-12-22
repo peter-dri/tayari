@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.tayari.tech"),
   title: { default: "Tayari — Your process, handled.", template: "%s · Tayari" },
   description:
-    "Tayari connects students, individuals and businesses with attachments, internships, partners, sponsors and clients. Less hassle. Better connections. Real opportunities.",
+    "Attachments, internships, sponsors and passport follow-up, coordinated for you.",
 };
 
 export const viewport: Viewport = {

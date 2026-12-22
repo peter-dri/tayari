@@ -91,8 +91,7 @@ export default async function Home() {
             </span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Attachments, internships, partners, sponsors, and clients — tell us what you need and
-            we&apos;ll coordinate it end to end.
+            Attachments, internships, sponsors and passport follow-up, coordinated for you.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link href="/request" className="btn-primary">
@@ -116,7 +115,7 @@ export default async function Home() {
         <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           What do you need help with?
         </h2>
-        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={`mt-7 grid gap-4 ${services.length === 4 ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
           {services.map((s) => (
             <Link
               key={s.slug}

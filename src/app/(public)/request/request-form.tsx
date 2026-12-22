@@ -11,6 +11,11 @@ export function RequestForm({ services, initialService }: { services: Service[];
   const selected = services.find((s) => s.slug === service);
   const v = state?.values ?? {};
 
+  const isPlacement = service === "attachment" || service === "internship";
+  const isSponsors = service === "sponsors";
+  const isPassport = service === "passport";
+  const isCustom = Boolean(service) && !isPlacement && !isSponsors && !isPassport;
+
   return (
     <form action={action} className="card space-y-5">
       <div>
@@ -63,32 +68,234 @@ export function RequestForm({ services, initialService }: { services: Service[];
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
-          <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
-        </div>
+      {isPlacement && (
+        <>
+          <div>
+            <label htmlFor="course" className="label">Course / field of study</label>
+            <input
+              id="course"
+              name="course"
+              defaultValue={v.course}
+              required
+              minLength={2}
+              maxLength={120}
+              placeholder="e.g. BSc Computer Science"
+              className="input"
+            />
+          </div>
 
-        <div>
-          <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
-          <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
-        </div>
-      </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="institution" className="label">Institution</label>
+              <input
+                id="institution"
+                name="institution"
+                defaultValue={v.institution}
+                required
+                minLength={2}
+                maxLength={120}
+                placeholder="e.g. University of Nairobi"
+                className="input"
+              />
+            </div>
 
-      <div>
-        <label htmlFor="details" className="label">Tell us more</label>
-        <textarea
-          id="details"
-          name="details"
-          defaultValue={v.details}
-          required
-          minLength={5}
-          maxLength={4000}
-          rows={5}
-          placeholder={selected?.placeholder ?? "Describe what you need help with…"}
-          className="input"
-        />
-      </div>
+            <div>
+              <label htmlFor="year" className="label">Year of study</label>
+              <input
+                id="year"
+                name="year"
+                defaultValue={v.year}
+                required
+                maxLength={40}
+                placeholder="e.g. Year 3 / Graduate"
+                className="input"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="location" className="label">Preferred location</label>
+              <input
+                id="location"
+                name="location"
+                defaultValue={v.location}
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="e.g. Nairobi, Mombasa, Kisumu"
+                className="input"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="start_date" className="label">Preferred start date</label>
+              <input
+                id="start_date"
+                name="start_date"
+                type="date"
+                defaultValue={v.start_date}
+                required
+                className="input"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
+            <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
+          </div>
+
+          <div>
+            <label htmlFor="notes" className="label">Anything else? <span className="font-normal text-slate-400">(optional)</span></label>
+            <textarea
+              id="notes"
+              name="notes"
+              defaultValue={v.notes}
+              maxLength={1500}
+              rows={2}
+              placeholder="Preferred organisations, duration, or other details…"
+              className="input"
+            />
+          </div>
+        </>
+      )}
+
+      {isSponsors && (
+        <>
+          <div>
+            <label htmlFor="sponsor_for" className="label">What is it for?</label>
+            <input
+              id="sponsor_for"
+              name="sponsor_for"
+              defaultValue={v.sponsor_for}
+              required
+              minLength={3}
+              maxLength={200}
+              placeholder="e.g. Tuition fees, campus event, community project"
+              className="input"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="sponsor_amount" className="label">Amount needed (KES)</label>
+              <input
+                id="sponsor_amount"
+                name="sponsor_amount"
+                defaultValue={v.sponsor_amount}
+                required
+                maxLength={60}
+                placeholder="e.g. KES 50,000"
+                className="input"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="sponsor_deadline" className="label">Deadline</label>
+              <input
+                id="sponsor_deadline"
+                name="sponsor_deadline"
+                type="date"
+                defaultValue={v.sponsor_deadline}
+                required
+                className="input"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
+              <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
+            </div>
+
+            <div>
+              <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
+              <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="notes" className="label">Anything else? <span className="font-normal text-slate-400">(optional)</span></label>
+            <textarea
+              id="notes"
+              name="notes"
+              defaultValue={v.notes}
+              maxLength={1500}
+              rows={2}
+              placeholder="Any extra context for potential sponsors…"
+              className="input"
+            />
+          </div>
+        </>
+      )}
+
+      {isPassport && (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="passport_date" className="label">Application date</label>
+              <input
+                id="passport_date"
+                name="passport_date"
+                type="date"
+                defaultValue={v.passport_date}
+                required
+                className="input"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="passport_office" className="label">Collection office</label>
+              <input
+                id="passport_office"
+                name="passport_office"
+                defaultValue={v.passport_office}
+                required
+                minLength={2}
+                maxLength={80}
+                placeholder="e.g. Nyayo House (Nairobi), Mombasa, Kisumu, Eldoret"
+                className="input"
+              />
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">
+            Never share your eCitizen password — we will never ask for it.
+          </p>
+        </div>
+      )}
+
+      {isCustom && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="email" className="label">Email <span className="font-normal text-slate-400">(optional)</span></label>
+              <input id="email" name="email" defaultValue={v.email} type="email" autoComplete="email" className="input" />
+            </div>
+
+            <div>
+              <label htmlFor="location" className="label">Town / county <span className="font-normal text-slate-400">(optional)</span></label>
+              <input id="location" name="location" defaultValue={v.location} maxLength={80} className="input" />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="details" className="label">Tell us more</label>
+            <textarea
+              id="details"
+              name="details"
+              defaultValue={v.details}
+              required
+              minLength={5}
+              maxLength={4000}
+              rows={5}
+              placeholder={selected?.placeholder ?? "Describe what you need help with…"}
+              className="input"
+            />
+          </div>
+        </>
+      )}
 
       {/* Honeypot for bots — hidden from people */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
