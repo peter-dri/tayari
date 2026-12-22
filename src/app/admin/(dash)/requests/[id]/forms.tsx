@@ -13,6 +13,7 @@ type Props = {
   mpesaCode: string | null;
   assignedTo: string | null;
   paidAt: string | null;
+  balanceDue: number;
   rejectionReason: string | null;
   rejectionNote: string | null;
   staff: { user_id: string; full_name: string }[];
@@ -95,6 +96,19 @@ export function UpdateForm(p: Props) {
           </div>
         )}
       </div>
+
+      {status === "completed" && p.balanceDue > 0 && (
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm text-amber-950">
+          <p>
+            A balance of <span className="font-semibold">KES {p.balanceDue.toLocaleString("en-KE")}</span> is still
+            pending. Keep this request <strong>In progress</strong> until paid, or confirm below to override.
+          </p>
+          <label className="mt-2.5 flex items-start gap-2.5 font-medium">
+            <input type="checkbox" name="confirm_unpaid" className="mt-0.5 h-4 w-4 accent-brand-600" />
+            Mark completed with balance due (override)
+          </label>
+        </div>
+      )}
 
       {status === "rejected" && (
         <div className="space-y-3 rounded-xl border border-red-200/80 bg-red-50/50 p-4">

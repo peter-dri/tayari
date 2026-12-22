@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { staffClient } from "@/lib/supabase/server";
-import { syncQueuedPaymentByRef } from "@/lib/payhero";
+import { getPaymentSummary, syncQueuedPaymentByRef } from "@/lib/payhero";
 import { REJECTION_REASONS, SERVICE_ICONS, STATUSES, rejectionReasonInfo, statusInfo } from "@/lib/services";
 
 export type AdminState = { error?: string; ok?: string } | undefined;
@@ -68,6 +68,20 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
   if (status === "in_progress" && !mpesaCode) {
     // Allow confirming deposit payment using the request's own reference number.
     mpesaCode = before.ref;
+  }
+
+  if (status === "completed" && fd.get("confirm_unpaid") !== "on") {
+    const summary = await getPaymentSummary({
+      id,
+      status: before.status,
+      agreed_amount: agreedAmount,
+      deposit_amount: depositAmount,
+    });
+    if (summary.balance > 0) {
+      return {
+        error: `Balance of KES ${summary.balance.toLocaleString("en-KE")} is still pending. Send the balance link first, or tick the override checkbox to mark completed.`,
+      };
+    }
   }
 
   let rejectionReason: string | null = null;
@@ -146,10 +160,20 @@ export async function advanceStatus(id: string, nextStatus: string): Promise<voi
 
   const { data: before } = await supabase
     .from("requests")
-    .select("status")
+    .select("status, agreed_amount, deposit_amount")
     .eq("id", id)
     .maybeSingle();
   if (!before || before.status === nextStatus) return;
+
+  if (nextStatus === "completed") {
+    const summary = await getPaymentSummary({
+      id,
+      status: before.status,
+      agreed_amount: before.agreed_amount,
+      deposit_amount: before.deposit_amount,
+    });
+    if (summary.balance > 0) return;
+  }
 
   const { error } = await supabase
     .from("requests")

@@ -170,7 +170,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   });
 
   const quickNext: { status: string; label: string } | null =
-    r.status === "in_progress"
+    r.status === "in_progress" && paySummary.balance === 0
       ? { status: "completed", label: "Mark completed" }
       : null;
 
@@ -305,7 +305,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       </div>
 
       <UpdateForm
-        key={`${r.status}-${r.agreed_amount}-${r.deposit_amount}-${r.mpesa_code}-${r.assigned_to}-${r.rejection_reason}-${r.rejection_note}`}
+        key={`${r.status}-${r.agreed_amount}-${r.deposit_amount}-${r.mpesa_code}-${r.assigned_to}-${r.rejection_reason}-${r.rejection_note}-${paySummary.balance}`}
         id={r.id}
         refCode={r.ref}
         status={r.status}
@@ -315,6 +315,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
         assignedTo={r.assigned_to}
         rejectionReason={r.rejection_reason}
         rejectionNote={r.rejection_note}
+        balanceDue={paySummary.balance}
         staff={staff ?? []}
         paidAt={r.paid_at}
       />
