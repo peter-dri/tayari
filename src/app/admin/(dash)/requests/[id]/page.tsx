@@ -67,6 +67,7 @@ function getStatusUpdate(opts: {
       };
     }
     case "completed":
+      if (hasPayMsg) return null;
       return {
         label: "Send completion notice",
         message: [
@@ -144,8 +145,10 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
     paySummary.phase === "balance"
       ? [
           `Hello ${firstName},`,
-          `Your ${servicePart}request (Ref: ${r.ref}) has a remaining balance of KES ${paySummary.balance.toLocaleString("en-KE")} (Total: KES ${paySummary.agreed.toLocaleString("en-KE")}, Paid: KES ${paySummary.totalPaid.toLocaleString("en-KE")}).`,
-          `Please pay the remaining amount using this link:\n${payUrl}`,
+          r.status === "completed"
+            ? `Your ${servicePart}request (Ref: ${r.ref}) is ready! Please pay the remaining balance of KES ${paySummary.balance.toLocaleString("en-KE")} to complete (Total: KES ${paySummary.agreed.toLocaleString("en-KE")}, Paid: KES ${paySummary.totalPaid.toLocaleString("en-KE")}).`
+            : `Your ${servicePart}request (Ref: ${r.ref}) has a remaining balance of KES ${paySummary.balance.toLocaleString("en-KE")} (Total: KES ${paySummary.agreed.toLocaleString("en-KE")}, Paid: KES ${paySummary.totalPaid.toLocaleString("en-KE")}).`,
+          `Use this link to pay via M-Pesa:\n${payUrl}`,
           `Enter your M-Pesa phone number on the page and confirm with your M-Pesa PIN.`,
           trackLine,
         ].join("\n\n")

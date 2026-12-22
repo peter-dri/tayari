@@ -30,8 +30,12 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
   const [refCode, setRefCode] = useState(initialRef);
   const [phone, setPhone] = useState("");
   const r = cancelState?.result ?? state?.result;
+  const hasBalanceDue = r?.balance_due != null && r.balance_due > 0;
+  const awaitingFinalBalance = r?.status === "completed" && hasBalanceDue;
   const stageIdx = r
-    ? PROGRESS_STAGES.findIndex((s) => s.value === (r.status === "paid" ? "in_progress" : r.status))
+    ? PROGRESS_STAGES.findIndex((s) =>
+        s.value === (awaitingFinalBalance ? "in_progress" : r.status === "paid" ? "in_progress" : r.status),
+      )
     : -1;
   const rejectionInfo = r ? rejectionReasonInfo(r.rejection_reason) : undefined;
   const canCancel = r ? CANCELLABLE.has(r.status) : false;
@@ -109,11 +113,13 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
             <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
               r.status === "rejected"
                 ? "bg-red-50 text-red-700 ring-red-200"
-                : r.status === "cancelled" || r.status === "closed"
-                  ? "bg-slate-100 text-slate-700 ring-slate-200"
-                  : "bg-brand-50 text-brand-700 ring-brand-200"
+                : awaitingFinalBalance
+                  ? "bg-amber-50 text-amber-800 ring-amber-200"
+                  : r.status === "cancelled" || r.status === "closed"
+                    ? "bg-slate-100 text-slate-700 ring-slate-200"
+                    : "bg-brand-50 text-brand-700 ring-brand-200"
             }`}>
-              {statusInfo(r.status).client}
+              {awaitingFinalBalance ? "Balance due" : statusInfo(r.status).client}
             </span>
           </div>
 
@@ -177,16 +183,26 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
             </div>
           )}
 
-          {r.balance_due != null && r.balance_due > 0 && (
+          {hasBalanceDue && (
             <div className="flex flex-col gap-3 rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-amber-950">
-                Remaining balance: <span className="font-semibold">KES {r.balance_due.toLocaleString("en-KE")}</span>
+                {awaitingFinalBalance ? (
+                  <>
+                    Your request is ready. Pay the balance of{" "}
+                    <span className="font-semibold">KES {r.balance_due!.toLocaleString("en-KE")}</span> to complete.
+                  </>
+                ) : (
+                  <>
+                    Remaining balance:{" "}
+                    <span className="font-semibold">KES {r.balance_due!.toLocaleString("en-KE")}</span>
+                  </>
+                )}
               </p>
               <Link
                 href={`/pay?ref=${encodeURIComponent(r.ref)}`}
                 className="btn-primary shrink-0 text-sm"
               >
-                Pay remaining amount →
+                {awaitingFinalBalance ? "Pay balance to complete →" : "Pay remaining amount →"}
               </Link>
             </div>
           )}
