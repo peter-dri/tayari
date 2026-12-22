@@ -6,6 +6,7 @@ const COLORS: Record<string, string> = {
   in_progress: "bg-cyan-50 text-cyan-800 ring-cyan-200",
   completed: "bg-green-50 text-green-800 ring-green-200",
   rejected: "bg-red-50 text-red-700 ring-red-200",
+  cancelled: "bg-slate-100 text-slate-700 ring-slate-300",
   closed: "bg-slate-100 text-slate-700 ring-slate-200",
 };
 

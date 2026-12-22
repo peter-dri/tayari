@@ -302,6 +302,26 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
             {r.rejection_note && <p className="mt-1 text-red-800">{r.rejection_note}</p>}
           </div>
         )}
+
+        {r.status === "cancelled" && (
+          <div className="mt-4 space-y-1 rounded-xl border border-slate-300/80 bg-slate-50 p-3.5 text-sm text-slate-800">
+            <p className="font-semibold text-slate-900">
+              Cancelled by client
+              {r.cancelled_at
+                ? ` · ${new Date(r.cancelled_at).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short" })}`
+                : ""}
+            </p>
+            {r.cancel_reason && <p className="text-slate-700">Reason: {r.cancel_reason}</p>}
+            {(Number(r.non_refundable_amount) > 0 || Number(r.refund_amount) > 0) && (
+              <p className="text-xs text-slate-600">
+                8% non-refundable: <strong>KES {Number(r.non_refundable_amount ?? 0).toLocaleString("en-KE")}</strong>
+                {" · "}
+                Refund due (within 3 business days):{" "}
+                <strong>KES {Number(r.refund_amount ?? 0).toLocaleString("en-KE")}</strong>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <UpdateForm

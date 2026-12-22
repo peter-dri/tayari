@@ -61,6 +61,9 @@ export async function submitRequest(_prev: FormState, fd: FormData): Promise<For
   if (svc.ack_label && !passportAck)
     return fail(`Please confirm: ${svc.ack_label}`);
 
+  if (fd.get("terms_ack") !== "on")
+    return fail("Please agree to the Terms & Conditions to continue.");
+
   let finalEmail = email;
   let finalLocation = location;
   let details = detailsInput;

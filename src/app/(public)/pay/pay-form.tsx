@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { CANCELLATION_FEE_PERCENT, REFUND_BUSINESS_DAYS } from "@/lib/services";
 
 type Props = {
   paymentType: "deposit" | "balance";
@@ -205,6 +206,14 @@ export function PayForm({
               ? "Sending prompt…"
               : `Pay KES ${amountDue.toLocaleString("en-KE")} via M-Pesa`}
           </button>
+          <p className="text-center text-xs text-slate-500">
+            By paying, you agree to our{" "}
+            <Link href="/terms" target="_blank" className="font-medium text-brand-600 underline">
+              Terms
+            </Link>{" "}
+            ({CANCELLATION_FEE_PERCENT}% non-refundable if you cancel after paying; refunds within{" "}
+            {REFUND_BUSINESS_DAYS} business days).
+          </p>
         </form>
       )}
 

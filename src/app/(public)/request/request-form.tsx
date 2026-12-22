@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { submitRequest, type FormState } from "@/app/actions";
-import type { Service } from "@/lib/services";
+import { CANCELLATION_FEE_PERCENT, type Service } from "@/lib/services";
 
 export function RequestForm({ services, initialService }: { services: Service[]; initialService?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(submitRequest, undefined);
@@ -313,6 +314,17 @@ export function RequestForm({ services, initialService }: { services: Service[];
 
       {/* Honeypot for bots — hidden from people */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+
+      <label className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 text-sm text-slate-700">
+        <input type="checkbox" name="terms_ack" required className="mt-0.5 h-4 w-4 accent-brand-600" />
+        <span>
+          I agree to Tayari&apos;s{" "}
+          <Link href="/terms" target="_blank" className="font-medium text-brand-600 underline hover:text-brand-700">
+            Terms &amp; Conditions
+          </Link>{" "}
+          ({CANCELLATION_FEE_PERCENT}% of any amount paid is non-refundable if I cancel).
+        </span>
+      </label>
 
       {state?.error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>

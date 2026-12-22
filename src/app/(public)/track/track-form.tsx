@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { trackRequest, type TrackState } from "./actions";
-import { rejectionReasonInfo, statusInfo } from "@/lib/services";
+import { cancelRequest, trackRequest, type CancelState, type TrackState } from "./actions";
+import {
+  CANCELLATION_FEE_PERCENT,
+  REFUND_BUSINESS_DAYS,
+  calculateRefund,
+  rejectionReasonInfo,
+  statusInfo,
+} from "@/lib/services";
 import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 
 const PROGRESS_STAGES = [
@@ -13,15 +19,23 @@ const PROGRESS_STAGES = [
   { value: "completed", label: "Done" },
 ] as const;
 
+const CANCELLABLE = new Set(["new", "agreed", "paid", "in_progress"]);
+
 export function TrackForm({ initialRef }: { initialRef: string }) {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackRequest, undefined);
+  const [cancelState, cancelAction, cancelPending] = useActionState<CancelState, FormData>(
+    cancelRequest,
+    undefined,
+  );
   const [refCode, setRefCode] = useState(initialRef);
   const [phone, setPhone] = useState("");
-  const r = state?.result;
+  const r = cancelState?.result ?? state?.result;
   const stageIdx = r
     ? PROGRESS_STAGES.findIndex((s) => s.value === (r.status === "paid" ? "in_progress" : r.status))
     : -1;
   const rejectionInfo = r ? rejectionReasonInfo(r.rejection_reason) : undefined;
+  const canCancel = r ? CANCELLABLE.has(r.status) : false;
+  const refundPreview = r?.payment && r.payment.totalPaid > 0 ? calculateRefund(r.payment.totalPaid) : null;
 
   useEffect(() => {
     try {
@@ -95,7 +109,7 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
             <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
               r.status === "rejected"
                 ? "bg-red-50 text-red-700 ring-red-200"
-                : r.status === "closed"
+                : r.status === "cancelled" || r.status === "closed"
                   ? "bg-slate-100 text-slate-700 ring-slate-200"
                   : "bg-brand-50 text-brand-700 ring-brand-200"
             }`}>
@@ -202,6 +216,76 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
                 )}
               </div>
             </div>
+          )}
+
+          {r.status === "cancelled" && (
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+              <p className="font-medium text-slate-900">This request has been cancelled.</p>
+              {r.cancel_reason && <p>Reason: {r.cancel_reason}</p>}
+              {(Number(r.non_refundable_amount) > 0 || Number(r.refund_amount) > 0) && (
+                <p className="text-xs text-slate-600">
+                  {CANCELLATION_FEE_PERCENT}% non-refundable fee:{" "}
+                  <strong>KES {Number(r.non_refundable_amount ?? 0).toLocaleString("en-KE")}</strong>
+                  {" · "}Refund due:{" "}
+                  <strong>KES {Number(r.refund_amount ?? 0).toLocaleString("en-KE")}</strong> (sent via M-Pesa
+                  within {REFUND_BUSINESS_DAYS} business days).
+                </p>
+              )}
+            </div>
+          )}
+
+          {canCancel && (
+            <details className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5">
+              <summary className="cursor-pointer text-sm font-medium text-slate-600 hover:text-red-600">
+                Cancel this request
+              </summary>
+              <form action={cancelAction} className="mt-3 space-y-3 border-t border-slate-200/80 pt-3">
+                <input type="hidden" name="ref" value={r.ref} />
+                <input type="hidden" name="phone" value={phone} />
+                {refundPreview ? (
+                  <div className="rounded-lg border border-amber-200/80 bg-amber-50/80 p-3 text-xs text-amber-950">
+                    <p className="font-semibold">Cancellation fee applies</p>
+                    <p className="mt-1">
+                      Paid: <strong>KES {refundPreview.totalPaid.toLocaleString("en-KE")}</strong> ·{" "}
+                      {CANCELLATION_FEE_PERCENT}% non-refundable:{" "}
+                      <strong>KES {refundPreview.nonRefundable.toLocaleString("en-KE")}</strong> ·{" "}
+                      Refund: <strong>KES {refundPreview.refundable.toLocaleString("en-KE")}</strong> (within{" "}
+                      {REFUND_BUSINESS_DAYS} business days).
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-600">
+                    No payment has been made yet — cancelling is free. Note that once paid,{" "}
+                    {CANCELLATION_FEE_PERCENT}% is non-refundable if you cancel.
+                  </p>
+                )}
+                <div>
+                  <label htmlFor="cancel-reason" className="label text-xs">
+                    Reason <span className="font-normal text-slate-400">(optional)</span>
+                  </label>
+                  <textarea
+                    id="cancel-reason"
+                    name="reason"
+                    rows={2}
+                    maxLength={500}
+                    placeholder="Let us know why you're cancelling…"
+                    className="input text-sm"
+                  />
+                </div>
+                {cancelState?.error && (
+                  <p role="alert" className="rounded-lg bg-red-50 p-2.5 text-xs text-red-700">
+                    {cancelState.error}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={cancelPending}
+                  className="cursor-pointer rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+                >
+                  {cancelPending ? "Cancelling…" : "Confirm cancellation"}
+                </button>
+              </form>
+            </details>
           )}
 
           <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">

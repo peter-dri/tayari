@@ -26,12 +26,23 @@ export type Service = {
   active: boolean;
 };
 
+export const CANCELLATION_FEE_PERCENT = 8;
+export const REFUND_BUSINESS_DAYS = 3;
+
+export function calculateRefund(totalPaid: number) {
+  const paid = Math.max(0, Number(totalPaid) || 0);
+  const nonRefundable = Math.round(paid * (CANCELLATION_FEE_PERCENT / 100) * 100) / 100;
+  const refundable = Math.max(0, Math.round((paid - nonRefundable) * 100) / 100);
+  return { totalPaid: paid, nonRefundable, refundable };
+}
+
 export const STATUSES = [
   { value: "new", label: "New", client: "Received — we will reach out shortly" },
   { value: "agreed", label: "Awaiting deposit", client: "Awaiting deposit payment" },
   { value: "in_progress", label: "In progress", client: "Deposit paid — we are working on it" },
   { value: "completed", label: "Completed", client: "Completed" },
   { value: "rejected", label: "Rejected", client: "Request declined" },
+  { value: "cancelled", label: "Cancelled", client: "Cancelled by you" },
 ] as const;
 
 export type Status = (typeof STATUSES)[number]["value"];
