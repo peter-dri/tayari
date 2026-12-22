@@ -111,6 +111,20 @@ export function TrackForm({ initialRef }: { initialRef: string }) {
             </div>
           )}
 
+          {r.status === "agreed" && (
+            <div className="flex flex-col gap-3 rounded-xl border border-brand-200/80 bg-brand-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-slate-700">
+                Ready to proceed? Pay your deposit directly via M-Pesa.
+              </p>
+              <Link
+                href={`/pay?ref=${encodeURIComponent(r.ref)}`}
+                className="btn-primary shrink-0 text-sm"
+              >
+                Pay deposit via M-Pesa →
+              </Link>
+            </div>
+          )}
+
           {r.status === "rejected" && (
             <div className="space-y-3 rounded-xl border border-red-200/80 bg-red-50/60 p-4 text-sm text-red-900">
               <p>{rejectionInfo?.client ?? "We are unable to proceed with this request at this time."}</p>

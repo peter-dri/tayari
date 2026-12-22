@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/admin/", "/request/sent"],
+      disallow: ["/admin", "/admin/", "/request/sent", "/pay"],
     },
     sitemap: "https://www.tayari.tech/sitemap.xml",
   };

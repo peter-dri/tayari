@@ -147,8 +147,19 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           trackLine,
         ].join("\n\n")
       : null;
+  const payableAmount = r.deposit_amount ?? r.agreed_amount;
+  const payUrl = `https://www.tayari.tech/pay?ref=${encodeURIComponent(r.ref)}`;
+  const depositMsg =
+    r.status === "agreed" && payableAmount != null && Number(payableAmount) > 0
+      ? [
+          `Hello ${firstName},`,
+          `As agreed for your ${servicePart}request (Ref: ${r.ref}), please pay the deposit of KES ${Number(payableAmount).toLocaleString("en-KE")} using this link:\n${payUrl}`,
+          `Enter your M-Pesa phone number on the page and confirm with your M-Pesa PIN.`,
+          trackLine,
+        ].join("\n\n")
+      : null;
   const payMsg =
-    r.agreed_amount != null && MPESA_TILL
+    !depositMsg && r.agreed_amount != null && MPESA_TILL
       ? [
           `Hello ${firstName},`,
           `As agreed for your ${servicePart}request (Ref: ${r.ref}), please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods:\nTill Number: ${MPESA_TILL} (${MPESA_NAME})`,
@@ -164,7 +175,7 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
     ref: r.ref,
     agreedAmount: r.agreed_amount,
     mpesaCode: r.mpesa_code,
-    hasPayMsg: Boolean(payMsg),
+    hasPayMsg: Boolean(depositMsg || payMsg),
   });
 
   return (
@@ -195,6 +206,9 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
           {r.agreed_amount != null && (
             <div><dt className="text-xs font-medium text-slate-500">Agreed amount</dt><dd className="mt-0.5 font-medium text-slate-900">KES {Number(r.agreed_amount).toLocaleString("en-KE")}</dd></div>
           )}
+          {r.deposit_amount != null && (
+            <div><dt className="text-xs font-medium text-slate-500">Deposit</dt><dd className="mt-0.5 font-medium text-slate-900">KES {Number(r.deposit_amount).toLocaleString("en-KE")}</dd></div>
+          )}
           {r.mpesa_code && (
             <div><dt className="text-xs font-medium text-slate-500">M-Pesa code</dt><dd className="mt-0.5 font-mono font-semibold uppercase text-slate-900">{r.mpesa_code}</dd></div>
           )}
@@ -219,6 +233,16 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
               className="btn-outline border-brand-200 text-brand-700 hover:bg-brand-50"
             >
               {statusUpdate.label}
+            </a>
+          )}
+          {depositMsg && (
+            <a
+              href={whatsappLink(clientWa, depositMsg)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary"
+            >
+              Send deposit link
             </a>
           )}
           {payMsg && (
@@ -249,10 +273,11 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
       </div>
 
       <UpdateForm
-        key={`${r.status}-${r.agreed_amount}-${r.mpesa_code}-${r.assigned_to}-${r.rejection_reason}-${r.rejection_note}`}
+        key={`${r.status}-${r.agreed_amount}-${r.deposit_amount}-${r.mpesa_code}-${r.assigned_to}-${r.rejection_reason}-${r.rejection_note}`}
         id={r.id}
         status={r.status}
         agreedAmount={r.agreed_amount}
+        depositAmount={r.deposit_amount}
         mpesaCode={r.mpesa_code}
         assignedTo={r.assigned_to}
         rejectionReason={r.rejection_reason}

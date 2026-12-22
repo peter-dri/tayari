@@ -8,6 +8,7 @@ type Props = {
   id: string;
   status: string;
   agreedAmount: number | null;
+  depositAmount: number | null;
   mpesaCode: string | null;
   assignedTo: string | null;
   paidAt: string | null;
@@ -46,18 +47,33 @@ export function UpdateForm(p: Props) {
           </select>
         </div>
         {showAmount && (
-          <div>
-            <label htmlFor="agreed_amount" className="label">Agreed amount (KES)</label>
-            <input
-              id="agreed_amount"
-              name="agreed_amount"
-              inputMode="decimal"
-              required={status === "agreed"}
-              defaultValue={p.agreedAmount ?? ""}
-              placeholder="e.g. 1500"
-              className="input"
-            />
-          </div>
+          <>
+            <div>
+              <label htmlFor="agreed_amount" className="label">Agreed amount (KES)</label>
+              <input
+                id="agreed_amount"
+                name="agreed_amount"
+                inputMode="decimal"
+                required={status === "agreed"}
+                defaultValue={p.agreedAmount ?? ""}
+                placeholder="e.g. 2000"
+                className="input"
+              />
+            </div>
+            <div>
+              <label htmlFor="deposit_amount" className="label">
+                Deposit amount (KES) <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <input
+                id="deposit_amount"
+                name="deposit_amount"
+                inputMode="decimal"
+                defaultValue={p.depositAmount ?? ""}
+                placeholder="Leave blank for full amount"
+                className="input"
+              />
+            </div>
+          </>
         )}
         {showMpesa && (
           <div>

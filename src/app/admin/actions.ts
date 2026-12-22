@@ -33,7 +33,7 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
 
   const { data: before } = await supabase
     .from("requests")
-    .select("status, paid_at, agreed_amount, mpesa_code, rejection_reason, rejection_note")
+    .select("status, paid_at, agreed_amount, deposit_amount, mpesa_code, rejection_reason, rejection_note")
     .eq("id", id)
     .single();
   if (!before) return { error: "Request not found." };
@@ -44,6 +44,17 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
     agreedAmount = amountRaw === "" ? null : Number(amountRaw);
     if (agreedAmount !== null && (!Number.isFinite(agreedAmount) || agreedAmount < 0))
       return { error: "Agreed amount must be a number." };
+  }
+
+  let depositAmount: number | null = before.deposit_amount;
+  if (fd.has("deposit_amount")) {
+    const depositRaw = String(fd.get("deposit_amount") ?? "").replace(/[, ]/g, "");
+    depositAmount = depositRaw === "" ? null : Number(depositRaw);
+    if (depositAmount !== null && (!Number.isFinite(depositAmount) || depositAmount < 0))
+      return { error: "Deposit amount must be a number." };
+  }
+  if (agreedAmount !== null && depositAmount !== null && depositAmount > agreedAmount) {
+    return { error: "Deposit cannot be more than the agreed amount." };
   }
 
   let mpesaCode: string | null = before.mpesa_code;
@@ -84,6 +95,7 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
     .update({
       status,
       agreed_amount: agreedAmount,
+      deposit_amount: depositAmount,
       mpesa_code: mpesaCode,
       assigned_to: assignedTo,
       rejection_reason: rejectionReason,
