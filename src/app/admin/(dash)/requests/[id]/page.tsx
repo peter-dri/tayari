@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
-import { statusInfo } from "@/lib/services";
+import { rejectionReasonInfo, statusInfo } from "@/lib/services";
 import { toInternational, whatsappLink } from "@/lib/contact";
 import { StatusBadge } from "../../status-badge";
 import { UpdateForm, NoteForm } from "./forms";
@@ -39,6 +39,11 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
   const firstName = r.full_name.split(" ")[0];
   const clientWa = toInternational(r.phone);
   const greet = `Hello ${firstName}, this is ${user.name} from Tayari regarding your ${serviceName ? `${serviceName} ` : ""}request (Ref ${r.ref}).`;
+  const rejectionInfo = rejectionReasonInfo(r.rejection_reason);
+  const rejectMsg =
+    r.status === "rejected"
+      ? `Hello ${firstName}, regarding your ${serviceName ? `${serviceName} ` : ""}request (Ref ${r.ref}): ${r.rejection_note || rejectionInfo?.client || "we are unable to proceed at this time."} Feel free to reply here if you have questions.`
+      : null;
   const payMsg =
     r.agreed_amount != null && MPESA_TILL
       ? `Hello ${firstName}, as agreed, please pay KES ${Number(r.agreed_amount).toLocaleString("en-KE")} via M-Pesa Buy Goods, Till Number ${MPESA_TILL} (${MPESA_NAME}). Then send us the M-Pesa confirmation message. Ref: ${r.ref}.`
@@ -87,15 +92,37 @@ async function Detail({ params }: { params: PageProps<"/admin/requests/[id]">["p
               Send payment details
             </a>
           )}
+          {rejectMsg && (
+            <a
+              href={whatsappLink(clientWa, rejectMsg)}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-outline border-red-200 text-red-700 hover:bg-red-50"
+            >
+              Send rejection notice
+            </a>
+          )}
         </div>
+
+        {r.status === "rejected" && (
+          <div className="mt-4 rounded-xl border border-red-200/80 bg-red-50/60 p-3.5 text-sm text-red-900">
+            <p className="font-semibold">
+              Rejected: {rejectionInfo?.label ?? r.rejection_reason ?? "No reason recorded"}
+            </p>
+            {r.rejection_note && <p className="mt-1 text-red-800">{r.rejection_note}</p>}
+          </div>
+        )}
       </div>
 
       <UpdateForm
+        key={`${r.status}-${r.agreed_amount}-${r.mpesa_code}-${r.assigned_to}-${r.rejection_reason}-${r.rejection_note}`}
         id={r.id}
         status={r.status}
         agreedAmount={r.agreed_amount}
         mpesaCode={r.mpesa_code}
         assignedTo={r.assigned_to}
+        rejectionReason={r.rejection_reason}
+        rejectionNote={r.rejection_note}
         staff={staff ?? []}
         paidAt={r.paid_at}
       />

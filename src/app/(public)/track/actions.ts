@@ -6,7 +6,15 @@ import { getServiceBySlug } from "@/lib/services-db";
 export type TrackState =
   | {
       error?: string;
-      result?: { ref: string; service: string; service_name: string; status: string; created_at: string };
+      result?: {
+        ref: string;
+        service: string;
+        service_name: string;
+        status: string;
+        rejection_reason: string | null;
+        rejection_note: string | null;
+        created_at: string;
+      };
     }
   | undefined;
 

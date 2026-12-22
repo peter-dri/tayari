@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { trackRequest, type TrackState } from "./actions";
-import { statusInfo } from "@/lib/services";
+import { rejectionReasonInfo, statusInfo } from "@/lib/services";
+import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 
 const PROGRESS_STAGES = [
   { value: "new", label: "New" },
@@ -17,6 +19,7 @@ export default function TrackPage() {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackRequest, undefined);
   const r = state?.result;
   const stageIdx = r ? PROGRESS_STAGES.findIndex((s) => s.value === r.status) : -1;
+  const rejectionInfo = r ? rejectionReasonInfo(r.rejection_reason) : undefined;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:py-12">
@@ -50,9 +53,11 @@ export default function TrackPage() {
               <p className="mt-0.5 font-mono text-lg font-bold tracking-wider text-brand-700">{r.ref}</p>
             </div>
             <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
-              r.status === "closed"
-                ? "bg-slate-100 text-slate-700 ring-slate-200"
-                : "bg-brand-50 text-brand-700 ring-brand-200"
+              r.status === "rejected"
+                ? "bg-red-50 text-red-700 ring-red-200"
+                : r.status === "closed"
+                  ? "bg-slate-100 text-slate-700 ring-slate-200"
+                  : "bg-brand-50 text-brand-700 ring-brand-200"
             }`}>
               {statusInfo(r.status).client}
             </span>
@@ -77,6 +82,33 @@ export default function TrackPage() {
                     </p>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {r.status === "rejected" && (
+            <div className="space-y-3 rounded-xl border border-red-200/80 bg-red-50/60 p-4 text-sm text-red-900">
+              <p>{rejectionInfo?.client ?? "We are unable to proceed with this request at this time."}</p>
+              {r.rejection_note && (
+                <p className="rounded-lg bg-white/80 p-3 text-slate-800 ring-1 ring-red-100">
+                  {r.rejection_note}
+                </p>
+              )}
+              <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                <Link href="/request" className="btn-primary text-sm">
+                  Submit a new request
+                </Link>
+                {WHATSAPP_NUMBER && (
+                  <a
+                    href={whatsappLink(
+                      WHATSAPP_NUMBER,
+                      `Hello Tayari, I have a question about my declined request (Ref ${r.ref}).`,
+                    )}
+                    className="btn-whatsapp text-sm"
+                  >
+                    Message us on WhatsApp
+                  </a>
+                )}
               </div>
             </div>
           )}

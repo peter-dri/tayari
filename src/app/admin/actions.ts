@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { staffClient } from "@/lib/supabase/server";
-import { SERVICE_ICONS, STATUSES, statusInfo } from "@/lib/services";
+import { REJECTION_REASONS, SERVICE_ICONS, STATUSES, rejectionReasonInfo, statusInfo } from "@/lib/services";
 
 export type AdminState = { error?: string; ok?: string } | undefined;
 
@@ -37,10 +37,30 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
   const mpesaCode = String(fd.get("mpesa_code") ?? "").trim().toUpperCase() || null;
   const assignedTo = String(fd.get("assigned_to") ?? "") || null;
 
-  const { data: before } = await supabase.from("requests").select("status, paid_at").eq("id", id).single();
+  const { data: before } = await supabase
+    .from("requests")
+    .select("status, paid_at, rejection_reason, rejection_note")
+    .eq("id", id)
+    .single();
   if (!before) return { error: "Request not found." };
 
   if (status === "paid" && !mpesaCode) return { error: "Enter the M-Pesa code before marking as paid." };
+
+  let rejectionReason: string | null = null;
+  let rejectionNote: string | null = null;
+  if (status === "rejected") {
+    rejectionReason = String(fd.get("rejection_reason") ?? "").trim();
+    rejectionNote = String(fd.get("rejection_note") ?? "").trim() || null;
+    if (!REJECTION_REASONS.some((r) => r.value === rejectionReason)) {
+      return { error: "Choose a reason for rejecting this request." };
+    }
+    if (rejectionReason === "other" && !rejectionNote) {
+      return { error: "Add a short note explaining why this request was rejected." };
+    }
+    if (rejectionNote && rejectionNote.length > 500) {
+      return { error: "Rejection note must be 500 characters or fewer." };
+    }
+  }
 
   const paidAt = mpesaCode && !before.paid_at ? new Date().toISOString() : undefined;
 
@@ -51,6 +71,8 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
       agreed_amount: agreedAmount,
       mpesa_code: mpesaCode,
       assigned_to: assignedTo,
+      rejection_reason: rejectionReason,
+      rejection_note: rejectionNote,
       ...(paidAt ? { paid_at: paidAt } : {}),
     })
     .eq("id", id);
@@ -59,11 +81,20 @@ export async function updateRequest(id: string, _prev: AdminState, fd: FormData)
     return { error: "Could not save changes." };
   }
 
-  if (before.status !== status) {
+  const statusChanged = before.status !== status;
+  const rejectionChanged =
+    status === "rejected" &&
+    (before.rejection_reason !== rejectionReason || before.rejection_note !== rejectionNote);
+
+  if (statusChanged || rejectionChanged) {
+    const body =
+      status === "rejected"
+        ? `Status: ${statusInfo(before.status).label} → Rejected (${rejectionReasonInfo(rejectionReason)?.label ?? rejectionReason}${rejectionNote ? `: ${rejectionNote}` : ""})`
+        : `Status: ${statusInfo(before.status).label} → ${statusInfo(status).label}`;
     await supabase.from("request_notes").insert({
       request_id: id,
       author_id: user.id,
-      body: `Status: ${statusInfo(before.status).label} → ${statusInfo(status).label}`,
+      body,
     });
   }
 

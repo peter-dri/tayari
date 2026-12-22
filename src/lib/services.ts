@@ -33,6 +33,7 @@ export const STATUSES = [
   { value: "paid", label: "Paid", client: "Payment received" },
   { value: "in_progress", label: "In progress", client: "We are working on it" },
   { value: "completed", label: "Completed", client: "Completed" },
+  { value: "rejected", label: "Rejected", client: "Request declined" },
   { value: "closed", label: "Closed", client: "Closed" },
 ] as const;
 
@@ -40,4 +41,39 @@ export type Status = (typeof STATUSES)[number]["value"];
 
 export function statusInfo(value: string) {
   return STATUSES.find((s) => s.value === value) ?? STATUSES[0];
+}
+
+export const REJECTION_REASONS = [
+  {
+    value: "payment_failed",
+    label: "Payment failed / not received",
+    client: "We could not confirm payment for this request.",
+  },
+  {
+    value: "out_of_scope",
+    label: "Out of scope",
+    client: "This request falls outside the services we currently handle.",
+  },
+  {
+    value: "no_match",
+    label: "Unable to find a match / placement",
+    client: "We were unable to secure a suitable placement, sponsor, or match at this time.",
+  },
+  {
+    value: "vague_request",
+    label: "Request too vague / incomplete",
+    client:
+      "The details provided were not enough for us to proceed. Please submit a clearer request or message us on WhatsApp.",
+  },
+  {
+    value: "other",
+    label: "Other",
+    client: "We are unable to proceed with this request at this time.",
+  },
+] as const;
+
+export type RejectionReason = (typeof REJECTION_REASONS)[number]["value"];
+
+export function rejectionReasonInfo(value: string | null | undefined) {
+  return REJECTION_REASONS.find((r) => r.value === value);
 }

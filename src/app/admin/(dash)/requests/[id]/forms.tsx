@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { addNote, updateRequest, type AdminState } from "../../../actions";
-import { STATUSES } from "@/lib/services";
+import { REJECTION_REASONS, STATUSES } from "@/lib/services";
 
 type Props = {
   id: string;
@@ -11,21 +11,28 @@ type Props = {
   mpesaCode: string | null;
   assignedTo: string | null;
   paidAt: string | null;
+  rejectionReason: string | null;
+  rejectionNote: string | null;
   staff: { user_id: string; full_name: string }[];
 };
 
 export function UpdateForm(p: Props) {
   const [state, action, pending] = useActionState<AdminState, FormData>(updateRequest.bind(null, p.id), undefined);
-  // key forces the uncontrolled fields to pick up fresh server values after saving
-  const key = `${p.status}-${p.agreedAmount}-${p.mpesaCode}-${p.assignedTo}`;
+  const [status, setStatus] = useState(p.status);
 
   return (
-    <form key={key} action={action} className="card space-y-4">
+    <form action={action} className="card space-y-4">
       <h2 className="font-semibold text-slate-900">Update</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="status" className="label">Status</label>
-          <select id="status" name="status" defaultValue={p.status} className="input">
+          <select
+            id="status"
+            name="status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            className="input"
+          >
             {STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </div>
@@ -46,6 +53,41 @@ export function UpdateForm(p: Props) {
           {p.paidAt && <p className="mt-1 text-xs text-slate-500">Paid {new Date(p.paidAt).toLocaleString("en-KE")}</p>}
         </div>
       </div>
+
+      {status === "rejected" && (
+        <div className="space-y-3 rounded-xl border border-red-200/80 bg-red-50/50 p-4">
+          <div>
+            <label htmlFor="rejection_reason" className="label text-red-900">Reason for rejecting</label>
+            <select
+              id="rejection_reason"
+              name="rejection_reason"
+              required
+              defaultValue={p.rejectionReason ?? ""}
+              className="input"
+            >
+              <option value="" disabled>Choose a reason…</option>
+              {REJECTION_REASONS.map((reason) => (
+                <option key={reason.value} value={reason.value}>{reason.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="rejection_note" className="label text-red-900">
+              Note for client <span className="font-normal text-red-700/70">(optional — required if &ldquo;Other&rdquo;)</span>
+            </label>
+            <textarea
+              id="rejection_note"
+              name="rejection_note"
+              rows={2}
+              maxLength={500}
+              defaultValue={p.rejectionNote ?? ""}
+              placeholder="Shown to the client on /track (e.g. please share your course and preferred dates)…"
+              className="input"
+            />
+          </div>
+        </div>
+      )}
+
       {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
       {state?.ok && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-medium text-brand-700">{state.ok}</p>}
       <button type="submit" disabled={pending} className="btn-primary w-full sm:w-auto">
