@@ -1,0 +1,148 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useEffect, useState } from "react";
+import { trackRequest, type TrackState } from "./actions";
+import { rejectionReasonInfo, statusInfo } from "@/lib/services";
+import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
+
+const PROGRESS_STAGES = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "agreed", label: "Agreed" },
+  { value: "paid", label: "Paid" },
+  { value: "in_progress", label: "Working" },
+  { value: "completed", label: "Done" },
+] as const;
+
+export function TrackForm({ initialRef }: { initialRef: string }) {
+  const [state, action, pending] = useActionState<TrackState, FormData>(trackRequest, undefined);
+  const [refCode, setRefCode] = useState(initialRef);
+  const r = state?.result;
+  const stageIdx = r ? PROGRESS_STAGES.findIndex((s) => s.value === r.status) : -1;
+  const rejectionInfo = r ? rejectionReasonInfo(r.rejection_reason) : undefined;
+
+  useEffect(() => {
+    if (initialRef) return;
+    try {
+      const saved = localStorage.getItem("tayari_last_ref") ?? "";
+      const clean = saved.replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(0, 12);
+      if (clean) setRefCode(clean);
+    } catch {
+      // Ignore storage errors (e.g. private browsing restrictions).
+    }
+  }, [initialRef]);
+
+  useEffect(() => {
+    if (!r?.ref) return;
+    try {
+      localStorage.setItem("tayari_last_ref", r.ref);
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [r?.ref]);
+
+  return (
+    <>
+      <form action={action} className="card mt-6 space-y-4">
+        <div>
+          <label htmlFor="ref" className="label">Reference number</label>
+          <input
+            id="ref"
+            name="ref"
+            required
+            maxLength={12}
+            value={refCode}
+            onChange={(e) => setRefCode(e.target.value.toUpperCase())}
+            className="input font-mono uppercase"
+            placeholder="e.g. A1B2C3"
+          />
+        </div>
+        <div>
+          <label htmlFor="phone" className="label">Phone number</label>
+          <input id="phone" name="phone" type="tel" inputMode="tel" required className="input" placeholder="07XX XXX XXX" />
+        </div>
+        {state?.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
+        <button type="submit" disabled={pending} className="btn-primary w-full">
+          {pending ? "Checking…" : "Check status"}
+        </button>
+      </form>
+
+      {r && (
+        <div className="card mt-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                {r.service_name}
+              </p>
+              <p className="mt-0.5 font-mono text-lg font-bold tracking-wider text-brand-700">{r.ref}</p>
+            </div>
+            <span className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
+              r.status === "rejected"
+                ? "bg-red-50 text-red-700 ring-red-200"
+                : r.status === "closed"
+                  ? "bg-slate-100 text-slate-700 ring-slate-200"
+                  : "bg-brand-50 text-brand-700 ring-brand-200"
+            }`}>
+              {statusInfo(r.status).client}
+            </span>
+          </div>
+
+          {stageIdx >= 0 && (
+            <div className="pt-1">
+              <div className="grid grid-cols-6 gap-1.5">
+                {PROGRESS_STAGES.map((stage, i) => (
+                  <div key={stage.value} className="space-y-1.5">
+                    <div
+                      className={`h-1.5 rounded-full transition ${
+                        i <= stageIdx ? "bg-gradient-to-r from-brand-600 to-accent" : "bg-slate-200"
+                      }`}
+                    />
+                    <p
+                      className={`truncate text-center text-[11px] font-medium ${
+                        i <= stageIdx ? "text-brand-700" : "text-slate-400"
+                      }`}
+                    >
+                      {stage.label}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {r.status === "rejected" && (
+            <div className="space-y-3 rounded-xl border border-red-200/80 bg-red-50/60 p-4 text-sm text-red-900">
+              <p>{rejectionInfo?.client ?? "We are unable to proceed with this request at this time."}</p>
+              {r.rejection_note && (
+                <p className="rounded-lg bg-white/80 p-3 text-slate-800 ring-1 ring-red-100">
+                  {r.rejection_note}
+                </p>
+              )}
+              <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                <Link href="/request" className="btn-primary text-sm">
+                  Submit a new request
+                </Link>
+                {WHATSAPP_NUMBER && (
+                  <a
+                    href={whatsappLink(
+                      WHATSAPP_NUMBER,
+                      `Hello Tayari, I have a question about my declined request (Ref ${r.ref}).`,
+                    )}
+                    className="btn-whatsapp text-sm"
+                  >
+                    Message us on WhatsApp
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          <p className="border-t border-slate-100 pt-3 text-xs text-slate-500">
+            Submitted {new Date(r.created_at).toLocaleDateString("en-KE", { dateStyle: "medium" })}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}

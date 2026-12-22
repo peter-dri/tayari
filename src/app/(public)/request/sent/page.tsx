@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getServiceBySlug } from "@/lib/services-db";
 import { CONTACT_EMAIL, WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
+import { SaveRef } from "./save-ref";
 
 export const metadata: Metadata = { title: "Request received" };
 
@@ -18,12 +19,13 @@ export default function SentPage({ searchParams }: PageProps<"/request/sent">) {
 
 async function Sent({ searchParams }: { searchParams: PageProps<"/request/sent">["searchParams"] }) {
   const params = await searchParams;
-  const ref = typeof params.ref === "string" ? params.ref.replace(/[^A-Z0-9]/gi, "").slice(0, 12) : "";
+  const ref = typeof params.ref === "string" ? params.ref.replace(/[^A-Z0-9]/gi, "").toUpperCase().slice(0, 12) : "";
   const service = await getServiceBySlug(typeof params.service === "string" ? params.service : null);
   const message = `Hello Tayari, I have just submitted a request${service ? ` for ${service.name}` : ""}. My reference is ${ref}.`;
 
   return (
     <div className="card text-center">
+      <SaveRef refCode={ref} />
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-accent text-2xl font-bold text-white shadow-sm shadow-brand-600/20">
         ✓
       </div>
@@ -48,7 +50,10 @@ async function Sent({ searchParams }: { searchParams: PageProps<"/request/sent">
             Email us instead
           </a>
         )}
-        <Link href="/track" className="mt-1 text-sm font-medium text-brand-600 hover:underline">
+        <Link
+          href={ref ? `/track?ref=${encodeURIComponent(ref)}` : "/track"}
+          className="mt-1 text-sm font-medium text-brand-600 hover:underline"
+        >
           Track your request later
         </Link>
       </div>
