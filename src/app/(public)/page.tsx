@@ -74,7 +74,7 @@ export default async function Home() {
 
   return (
     <>
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-brand-50/50 to-slate-50">
+      <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-brand-50/50 to-slate-50">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-accent/10 blur-3xl"
@@ -83,17 +83,9 @@ export default async function Home() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-brand-600/8 blur-3xl"
         />
-        <div className="relative mx-auto max-w-5xl px-4 py-14 sm:py-22">
-          <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-slate-900 sm:text-6xl sm:leading-[1.08]">
-            Your process,{" "}
-            <span className="bg-gradient-to-r from-brand-600 to-accent bg-clip-text text-transparent">
-              handled.
-            </span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Attachments, internships, sponsors and passport follow-up, coordinated for you.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative mx-auto max-w-5xl px-4 py-6 sm:py-8">
+          <h1 className="sr-only">Tayari — Your process, handled.</h1>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link href="/request" className="btn-primary">
               Make a request
               <span aria-hidden="true">→</span>
