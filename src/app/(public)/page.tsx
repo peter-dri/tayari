@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { getActiveServices } from "@/lib/services-db";
-import type { ServiceIconKey } from "@/lib/services";
-import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
+import {
+  CANCELLATION_FEE_PERCENT,
+  REFUND_BUSINESS_DAYS,
+  type ServiceIconKey,
+} from "@/lib/services";
+import { CONTACT_EMAIL, WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 
 const STEPS = [
   { num: "01", title: "Submit a request", body: "Share what you need in two minutes." },
@@ -71,9 +75,111 @@ function ServiceIcon({ icon }: { icon: ServiceIconKey }) {
 
 export default async function Home() {
   const services = await getActiveServices();
+  const siteUrl = "https://www.tayari.tech";
+  const description =
+    "Tayari is an independent coordination service in Kenya for industrial attachments, internships, student project & campus event sponsorships, and passport follow-up.";
+  const refundPercent = 100 - CANCELLATION_FEE_PERCENT;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: "Tayari",
+        url: siteUrl,
+        logo: `${siteUrl}/letterhead.png`,
+        description,
+        areaServed: "KE",
+        ...(CONTACT_EMAIL ? { email: CONTACT_EMAIL } : {}),
+        ...(WHATSAPP_NUMBER
+          ? {
+              contactPoint: {
+                "@type": "ContactPoint",
+                contactType: "customer support",
+                availableLanguage: ["English", "Swahili"],
+                url: whatsappLink(WHATSAPP_NUMBER, "Hello Tayari, I'd like to know more."),
+              },
+            }
+          : {}),
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: "Tayari Coordination Services",
+          itemListElement: services.map((s) => ({
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: s.name,
+              description: s.description,
+              url: `${siteUrl}/request?service=${s.slug}`,
+              areaServed: "KE",
+            },
+          })),
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        name: "Tayari",
+        url: siteUrl,
+        description,
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "What services does Tayari offer?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Tayari coordinates industrial attachments, internships, sponsorships for student projects and university/campus events, and follow-up on already-submitted passport applications in Kenya.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Who qualifies for Tayari sponsorship sourcing?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Sponsorship sourcing on Tayari is strictly for student projects and university/campus events only.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How do fees and payments work?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Submitting a request is free. After confirming scope and fee on WhatsApp, you pay via M-Pesa STK Push using your secure payment link (deposit to start, balance to complete).",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "What is Tayari's cancellation and refund policy?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `Cancelling before payment is free. After payment, ${CANCELLATION_FEE_PERCENT}% of the amount paid is non-refundable and the remaining ${refundPercent}% is refunded via M-Pesa within ${REFUND_BUSINESS_DAYS} business days.`,
+            },
+          },
+          {
+            "@type": "Question",
+            name: "Is Tayari a government agency?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "No. Tayari is an independent coordination service and is not a government agency. Passport follow-up applies strictly to applications already submitted by the client, and Tayari never asks for eCitizen passwords.",
+            },
+          },
+        ],
+      },
+    ],
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-brand-50/50 to-slate-50">
         <div
           aria-hidden="true"

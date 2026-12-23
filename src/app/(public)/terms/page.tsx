@@ -6,6 +6,7 @@ import { WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 export const metadata: Metadata = {
   title: "Terms & Conditions",
   description: "Tayari service terms, cancellation policy, refund timing, and passport disclaimer.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TrackForm } from "./track-form";
 
-export const metadata: Metadata = { title: "Track your request" };
+export const metadata: Metadata = {
+  title: "Track your request",
+  description:
+    "Track your Tayari request status, pay a deposit or remaining balance via M-Pesa, or cancel using your reference number and phone number.",
+  alternates: { canonical: "/track" },
+};
 
 export default function TrackPage({ searchParams }: PageProps<"/track">) {
   return (

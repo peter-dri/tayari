@@ -4,11 +4,58 @@ import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
+const SITE_DESCRIPTION =
+  "Tayari is an independent coordination service in Kenya for industrial attachments, internships, student project & campus event sponsorships, and passport follow-up.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.tayari.tech"),
   title: { default: "Tayari — Your process, handled.", template: "%s · Tayari" },
-  description:
-    "Attachments, internships, sponsors and passport follow-up, coordinated for you.",
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "Tayari",
+    "tayari.tech",
+    "Kenya industrial attachment",
+    "Kenya internship placement",
+    "student project sponsorship Kenya",
+    "campus event sponsorship Kenya",
+    "Kenya passport follow-up",
+  ],
+  alternates: {
+    canonical: "/",
+    types: {
+      "text/plain": "https://www.tayari.tech/llms.txt",
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
+  openGraph: {
+    type: "website",
+    url: "https://www.tayari.tech",
+    siteName: "Tayari",
+    title: "Tayari — Your process, handled.",
+    description: SITE_DESCRIPTION,
+    locale: "en_KE",
+    images: [
+      {
+        url: "/letterhead.png",
+        width: 1600,
+        height: 298,
+        alt: "Tayari — Your process, handled.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tayari — Your process, handled.",
+    description: SITE_DESCRIPTION,
+    images: ["/letterhead.png"],
+  },
 };
 
 export const viewport: Viewport = {

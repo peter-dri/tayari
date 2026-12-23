@@ -46,10 +46,24 @@ const nextConfig: NextConfig = {
         destination: "/llms.txt",
         permanent: true,
       },
+      {
+        source: "/llm-full.txt",
+        destination: "/llms-full.txt",
+        permanent: true,
+      },
     ];
   },
   async headers() {
     return [
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value: '<https://www.tayari.tech/llms.txt>; rel="alternate"; type="text/plain"',
+          },
+        ],
+      },
       {
         source: "/(.*)",
         headers: securityHeaders,

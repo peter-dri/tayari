@@ -3,7 +3,12 @@ import { Suspense } from "react";
 import { getActiveServices } from "@/lib/services-db";
 import { RequestForm } from "./request-form";
 
-export const metadata: Metadata = { title: "Make a request" };
+export const metadata: Metadata = {
+  title: "Make a request",
+  description:
+    "Submit a free Tayari request for industrial attachments, internships, student project & campus event sponsorships, or passport follow-up in Kenya.",
+  alternates: { canonical: "/request" },
+};
 
 export default function RequestPage({ searchParams }: PageProps<"/request">) {
   return (
