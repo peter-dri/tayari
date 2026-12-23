@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { getActiveServices } from "@/lib/services-db";
 
-export default function PublicLayout({ children }: { children: React.ReactNode }) {
+export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  const services = await getActiveServices();
   return (
     <>
       <header className="border-b border-slate-200/80 bg-white">
@@ -36,18 +38,15 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             aria-label="Footer links"
             className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600"
           >
-            <Link href="/services/attachment" className="transition hover:text-brand-600">
-              Attachment
-            </Link>
-            <Link href="/services/internship" className="transition hover:text-brand-600">
-              Internship
-            </Link>
-            <Link href="/services/sponsors" className="transition hover:text-brand-600">
-              Sponsors
-            </Link>
-            <Link href="/services/passport" className="transition hover:text-brand-600">
-              Passport follow-up
-            </Link>
+            {services.map((s) => (
+              <Link
+                key={s.slug}
+                href={`/services/${s.slug}`}
+                className="transition hover:text-brand-600"
+              >
+                {s.name}
+              </Link>
+            ))}
             <Link href="/track" className="transition hover:text-brand-600">
               Track
             </Link>
