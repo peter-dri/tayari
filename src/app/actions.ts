@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { publicClient } from "@/lib/supabase/server";
 import { getServiceBySlug } from "@/lib/services-db";
 import { notifyNewRequest } from "@/lib/notify";
+import { createUploadToken } from "@/lib/upload-token";
 
 export type FormState = {
   error?: string;
   values?: Record<string, string>;
-  uploaded?: { ref: string; service: string };
+  uploaded?: { ref: string; service: string; uploadToken: string };
 } | undefined;
 
 const text = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -149,7 +150,14 @@ export async function submitRequest(_prev: FormState, fd: FormData): Promise<For
   });
 
   if (text(fd, "has_files") === "1") {
-    return { uploaded: { ref: String(ref), service } };
+    const refCode = String(ref);
+    return {
+      uploaded: {
+        ref: refCode,
+        service,
+        uploadToken: createUploadToken(refCode),
+      },
+    };
   }
 
   redirect(`/request/sent?ref=${encodeURIComponent(ref)}&service=${service}`);

@@ -85,6 +85,7 @@ export function RequestForm({ services, initialService }: { services: Service[];
         for (const item of queue) {
           const body = new FormData();
           body.set("ref", uploaded.ref);
+          body.set("token", uploaded.uploadToken);
           body.set("category", item.category);
           body.set("file", item.file);
           const res = await fetch("/api/requests/upload", { method: "POST", body });

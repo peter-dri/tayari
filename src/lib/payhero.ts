@@ -50,6 +50,7 @@ export async function initiateStkPush(opts: {
       customer_name: opts.customerName,
       callback_url: opts.callbackUrl,
     }),
+    signal: AbortSignal.timeout(15_000),
   });
 
   const data = (await res.json().catch(() => null)) as {
@@ -85,6 +86,7 @@ export async function getTransactionStatus(reference: string): Promise<{
         "Content-Type": "application/json",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     },
   );
 
