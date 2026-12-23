@@ -33,7 +33,7 @@ export default async function PublicLayout({ children }: { children: React.React
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-sm text-slate-500">
+        <div className="mx-auto max-w-5xl px-4 py-6 text-sm text-slate-500">
           <nav
             aria-label="Footer links"
             className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600"
@@ -54,11 +54,6 @@ export default async function PublicLayout({ children }: { children: React.React
               Terms
             </Link>
           </nav>
-          <p className="border-t border-slate-100 pt-3">
-            <span className="font-semibold text-slate-800">Tayari</span>
-            <span className="mx-2 text-slate-300">·</span>
-            Independent coordination service — not a government agency.
-          </p>
         </div>
       </footer>
     </>
