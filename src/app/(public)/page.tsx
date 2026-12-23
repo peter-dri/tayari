@@ -73,8 +73,26 @@ function ServiceIcon({ icon }: { icon: ServiceIconKey }) {
   }
 }
 
+const SERVICE_PHRASES: Record<string, string> = {
+  attachment: "an attachment",
+  internship: "an internship",
+  sponsors: "student sponsors",
+  passport: "passport follow-up",
+};
+
+function formatHeroServices(services: { slug: string; name: string }[]): string {
+  const labels = services.map(
+    (s) => SERVICE_PHRASES[s.slug] ?? s.name.toLowerCase(),
+  );
+  if (labels.length === 0) return "";
+  if (labels.length === 1) return labels[0];
+  if (labels.length === 2) return `${labels[0]} or ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")}, or ${labels[labels.length - 1]}`;
+}
+
 export default async function Home() {
   const services = await getActiveServices();
+  const heroServiceText = formatHeroServices(services);
   const siteUrl = "https://www.tayari.tech";
   const description =
     "Tayari is an independent coordination service in Kenya for industrial attachments, internships, student project & campus event sponsorships, and passport follow-up.";
@@ -177,9 +195,18 @@ export default async function Home() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-24 left-1/4 h-72 w-72 rounded-full bg-brand-600/8 blur-3xl"
         />
-        <div className="relative mx-auto max-w-5xl px-4 py-6 sm:py-8">
+        <div className="relative mx-auto max-w-5xl px-4 py-7 sm:py-9">
           <h1 className="sr-only">Tayari — Your process, handled.</h1>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <p className="max-w-2xl text-base leading-relaxed text-slate-700 sm:text-lg">
+            {heroServiceText ? (
+              <>
+                Need help getting <span className="font-semibold text-slate-900">{heroServiceText}</span>? Tell us what you need — we find and coordinate it for you.
+              </>
+            ) : (
+              <>Tell us what you need help with — we find and coordinate it for you.</>
+            )}
+          </p>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link href="/request" className="btn-primary">
               Make a request
               <span aria-hidden="true">→</span>
@@ -193,6 +220,20 @@ export default async function Home() {
               </a>
             )}
           </div>
+          <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600 sm:text-sm">
+            <li className="flex items-center gap-1.5">
+              <span className="text-emerald-600" aria-hidden="true">✓</span>
+              Free to apply
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="text-emerald-600" aria-hidden="true">✓</span>
+              Confirmed on WhatsApp
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="text-emerald-600" aria-hidden="true">✓</span>
+              Pay via M-Pesa
+            </li>
+          </ul>
         </div>
       </section>
 
