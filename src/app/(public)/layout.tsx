@@ -31,15 +31,35 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       </header>
       <main className="flex-1">{children}</main>
       <footer className="border-t border-slate-200/80 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>
+        <div className="mx-auto max-w-5xl space-y-4 px-4 py-6 text-sm text-slate-500">
+          <nav
+            aria-label="Footer links"
+            className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600"
+          >
+            <Link href="/services/attachment" className="transition hover:text-brand-600">
+              Attachment
+            </Link>
+            <Link href="/services/internship" className="transition hover:text-brand-600">
+              Internship
+            </Link>
+            <Link href="/services/sponsors" className="transition hover:text-brand-600">
+              Sponsors
+            </Link>
+            <Link href="/services/passport" className="transition hover:text-brand-600">
+              Passport follow-up
+            </Link>
+            <Link href="/track" className="transition hover:text-brand-600">
+              Track
+            </Link>
+            <Link href="/terms" className="transition hover:text-brand-600">
+              Terms
+            </Link>
+          </nav>
+          <p className="border-t border-slate-100 pt-3">
             <span className="font-semibold text-slate-800">Tayari</span>
             <span className="mx-2 text-slate-300">·</span>
             Independent coordination service — not a government agency.
           </p>
-          <Link href="/terms" className="font-medium transition hover:text-brand-600">
-            Terms
-          </Link>
         </div>
       </footer>
     </>

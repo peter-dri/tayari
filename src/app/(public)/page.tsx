@@ -79,6 +79,28 @@ export default async function Home() {
   const description =
     "Tayari is an independent coordination service in Kenya for industrial attachments, internships, student project & campus event sponsorships, and passport follow-up.";
   const refundPercent = 100 - CANCELLATION_FEE_PERCENT;
+  const faqs = [
+    {
+      q: "What services does Tayari offer?",
+      a: "Tayari coordinates industrial attachments, internships, sponsorships for student projects and university/campus events, and follow-up on already-submitted passport applications in Kenya.",
+    },
+    {
+      q: "Who qualifies for Tayari sponsorship sourcing?",
+      a: "Sponsorship sourcing on Tayari is strictly for student projects and university/campus events only.",
+    },
+    {
+      q: "How do fees and payments work?",
+      a: "Submitting a request is free. After confirming scope and fee on WhatsApp, you pay via M-Pesa STK Push using your secure payment link (deposit to start, balance to complete).",
+    },
+    {
+      q: "What is Tayari's cancellation and refund policy?",
+      a: `Cancelling before payment is free. After payment, ${CANCELLATION_FEE_PERCENT}% of the amount paid is non-refundable and the remaining ${refundPercent}% is refunded via M-Pesa within ${REFUND_BUSINESS_DAYS} business days.`,
+    },
+    {
+      q: "Is Tayari a government agency?",
+      a: "No. Tayari is an independent coordination service and is not a government agency. Passport follow-up applies strictly to applications already submitted by the client, and Tayari never asks for eCitizen passwords.",
+    },
+  ];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -126,48 +148,14 @@ export default async function Home() {
       },
       {
         "@type": "FAQPage",
-        mainEntity: [
-          {
-            "@type": "Question",
-            name: "What services does Tayari offer?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Tayari coordinates industrial attachments, internships, sponsorships for student projects and university/campus events, and follow-up on already-submitted passport applications in Kenya.",
-            },
+        mainEntity: faqs.map((item) => ({
+          "@type": "Question",
+          name: item.q,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.a,
           },
-          {
-            "@type": "Question",
-            name: "Who qualifies for Tayari sponsorship sourcing?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Sponsorship sourcing on Tayari is strictly for student projects and university/campus events only.",
-            },
-          },
-          {
-            "@type": "Question",
-            name: "How do fees and payments work?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "Submitting a request is free. After confirming scope and fee on WhatsApp, you pay via M-Pesa STK Push using your secure payment link (deposit to start, balance to complete).",
-            },
-          },
-          {
-            "@type": "Question",
-            name: "What is Tayari's cancellation and refund policy?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: `Cancelling before payment is free. After payment, ${CANCELLATION_FEE_PERCENT}% of the amount paid is non-refundable and the remaining ${refundPercent}% is refunded via M-Pesa within ${REFUND_BUSINESS_DAYS} business days.`,
-            },
-          },
-          {
-            "@type": "Question",
-            name: "Is Tayari a government agency?",
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: "No. Tayari is an independent coordination service and is not a government agency. Passport follow-up applies strictly to applications already submitted by the client, and Tayari never asks for eCitizen passwords.",
-            },
-          },
-        ],
+        })),
       },
     ],
   };
@@ -268,6 +256,25 @@ export default async function Home() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section id="faq" className="border-t border-slate-200/70 bg-slate-50/70">
+        <div className="mx-auto max-w-5xl px-4 py-14 sm:py-16">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-500">FAQ</p>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Common questions
+          </h2>
+          <div className="mt-7 space-y-3">
+            {faqs.map((item) => (
+              <details key={item.q} className="card">
+                <summary className="cursor-pointer font-semibold text-slate-900">
+                  {item.q}
+                </summary>
+                <p className="mt-2.5 text-sm leading-relaxed text-slate-600">{item.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
     </>

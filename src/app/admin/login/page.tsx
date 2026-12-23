@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { staffClient } from "@/lib/supabase/server";
 import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = {
+  title: "Staff sign in",
+  robots: { index: false, follow: false },
+};
 
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (

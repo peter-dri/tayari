@@ -41,20 +41,17 @@ export const metadata: Metadata = {
     title: "Tayari — Your process, handled.",
     description: SITE_DESCRIPTION,
     locale: "en_KE",
-    images: [
-      {
-        url: "/letterhead.png",
-        width: 1600,
-        height: 298,
-        alt: "Tayari — Your process, handled.",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Tayari — Your process, handled.",
     description: SITE_DESCRIPTION,
-    images: ["/letterhead.png"],
+  },
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION
+      ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } }
+      : {}),
   },
 };
 

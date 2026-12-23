@@ -17,7 +17,7 @@ function formatServiceLines(services: Service[]): string[] {
   }
   return services.map(
     (s) =>
-      `- [${s.name}](${SITE_URL}/request?service=${s.slug}): ${s.description}${s.who ? ` (${s.who})` : ""}`,
+      `- [${s.name}](${SITE_URL}/services/${s.slug}): ${s.description}${s.who ? ` (${s.who})` : ""} — [Request directly](${SITE_URL}/request?service=${s.slug})`,
   );
 }
 

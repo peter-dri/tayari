@@ -5,7 +5,10 @@ import { getServiceBySlug } from "@/lib/services-db";
 import { CONTACT_EMAIL, WHATSAPP_NUMBER, whatsappLink } from "@/lib/contact";
 import { CopyRefButton, SaveRef } from "./save-ref";
 
-export const metadata: Metadata = { title: "Request received" };
+export const metadata: Metadata = {
+  title: "Request received",
+  robots: { index: false, follow: false },
+};
 
 export default function SentPage({ searchParams }: PageProps<"/request/sent">) {
   return (
