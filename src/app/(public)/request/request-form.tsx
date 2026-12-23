@@ -370,7 +370,7 @@ export function RequestForm({ services, initialService }: { services: Service[];
               required
               minLength={3}
               maxLength={200}
-              placeholder="e.g. Final-year project, campus tech week, university event"
+              placeholder="e.g. Student project, campus tech week, university event"
               className="input"
             />
           </div>

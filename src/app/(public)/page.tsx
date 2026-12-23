@@ -76,7 +76,7 @@ function ServiceIcon({ icon }: { icon: ServiceIconKey }) {
 const SERVICE_PHRASES: Record<string, string> = {
   attachment: "an attachment",
   internship: "an internship",
-  sponsors: "student sponsors",
+  sponsors: "a student project sponsor",
   passport: "passport follow-up",
 };
 
