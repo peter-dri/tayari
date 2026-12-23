@@ -220,20 +220,6 @@ export default async function Home() {
               </a>
             )}
           </div>
-          <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600 sm:text-sm">
-            <li className="flex items-center gap-1.5">
-              <span className="text-emerald-600" aria-hidden="true">✓</span>
-              Free to apply
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="text-emerald-600" aria-hidden="true">✓</span>
-              Confirmed on WhatsApp
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span className="text-emerald-600" aria-hidden="true">✓</span>
-              Pay via M-Pesa
-            </li>
-          </ul>
         </div>
       </section>
 
